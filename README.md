@@ -1,358 +1,378 @@
-# Nirnaya.ai — AI-Driven Workforce Intelligence Platform
+<div align="center">
 
-> **From continuous workforce telemetry to mathematically explainable, policy-verified HR decisions.**
+<a href="docs/demo.mp4"><img src="docs/images/banner.webp" alt="Nirnaya AI: see who may leave, and why. The risk dashboard with sample employees." width="100%"></a>
 
-**Team:** Curious Coders  
-**Institution:** Dayananda Sagar College of Engineering (DSCE), Bengaluru  
-**Theme:** AI in HR & Workforce Management (DSCE Hackathon 2026)  
-**Status:** ✅ Production Ready v1.0 (Full Stack Integrated)
+<br><br>
 
----
+![Python](https://img.shields.io/badge/Python-3.10%2B-b2553e?style=for-the-badge&labelColor=2a2522&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-b2553e?style=for-the-badge&labelColor=2a2522&logo=fastapi&logoColor=white)
+![React 18](https://img.shields.io/badge/React-18-b2553e?style=for-the-badge&labelColor=2a2522&logo=react&logoColor=white)
+![8 tests](https://img.shields.io/badge/tests-8%20passing-d9684c?style=for-the-badge&labelColor=2a2522)
 
-## 📌 Executive Summary
+**[Watch the demo](#-demo-video)** &nbsp;·&nbsp; **[See the screens](#-every-screen-explained)** &nbsp;·&nbsp; **[Run it yourself](#-run-it-on-your-computer)** &nbsp;·&nbsp; **[Known limits](#-known-limits)**
 
-**Nirnaya.ai** is an enterprise workforce intelligence platform that bridges the gap between passive HR telemetry and proactive leadership decision-making. 
+</div>
 
-Traditional HR systems operate in silos — attendance logs, performance reviews, compensation benchmarks, and employee handbooks live in separate databases. Consequently, HR leaders discover attrition risks only during exit interviews when it is already too late.
+<br>
 
-Nirnaya.ai unifies these disparate signals into an **explainable, policy-governed command center**:
-1. **Predictive Risk Telemetry**: Calibrated XGBoost attrition classification trained on enterprise workforce features (~84.2% accuracy).
-2. **Game-Theoretic Explainability**: Instant TreeSHAP feature attributions isolating exact risk drivers (e.g., overtime burnout, promotion lag) from protective factors (e.g., competitive compa-ratio, job leveling).
-3. **Policy-Governed Interventions**: ChromaDB vector retrieval coupled with Groq high-speed LLM inference to audit all mitigation actions against verified corporate handbooks with exact section citations.
-4. **Autonomous AI Onboarding Studio**: Conversational profile synthesis, resume parsing, dynamic skills taxonomy extraction, and tailored 30-60-90 day milestone roadmaps.
-5. **Noovotic-Inspired Editorial Experience**: High-contrast, typography-driven UI built with an organic palette (`#FBF4EF` parchment, `#312C29` deep espresso, `#D9684C` terracotta accent).
+**Nirnaya AI helps an HR team see which employees may leave, and why.** A machine learning model gives every employee a risk score. Then it explains the score in plain words, so a manager can do something about it before the exit interview. The project also has a "what if" check, a page for each team, a resume reader and a company policy helper.
 
----
+It was made by **Team Curious Coders** at Dayananda Sagar College of Engineering, Bengaluru, for the DSCE Hackathon 2026 (theme: AI in HR).
 
-## 💡 System Architecture
+<br>
 
-```text
-                                 ┌─────────────────────────┐
-                                 │   HR / People Leader    │
-                                 └────────────┬────────────┘
-                                              │
-                                              ▼
-                                 ┌─────────────────────────┐
-                                 │  React 18 + Tailwind    │
-                                 │  Editorial UI (Port 3000)│
-                                 └────────────┬────────────┘
-                                              │ REST APIs
-                                              ▼
-                                 ┌─────────────────────────┐
-                                 │     FastAPI Backend     │
-                                 │      (Port 8000)        │
-                                 └────────────┬────────────┘
-                                              │
-            ┌─────────────────────────────────┼─────────────────────────────────┐
-            │                                 │                                 │
-            ▼                                 ▼                                 ▼
-   ┌─────────────────┐               ┌─────────────────┐               ┌─────────────────┐
-   │   Risk Engine   │               │  GenAI Engine   │               │ Database Layer  │
-   │ XGBoost + SHAP  │               │   Groq Llama-3  │               │ PostgreSQL /    │
-   │  Classification │               │  Vector RAG     │               │ SQLite Fallback │
-   └────────┬────────┘               └────────┬────────┘               └─────────────────┘
-            │                                 │
-            │                         ┌───────┴────────┐
-            ▼                         ▼                ▼
-   ┌─────────────────┐       ┌─────────────────┐ ┌──────────────┐
-   │ Mathematical    │       │    ChromaDB     │ │  4 Corporate │
-   │ Explainability  │       │  Vector Embed   │ │  Handbooks   │
-   └────────┬────────┘       └────────┬────────┘ └──────────────┘
-            │                         │
-            └───────────┬─────────────┘
-                        │
-                        ▼
-         ┌─────────────────────────────┐
-         │ Policy-Verified Mitigation  │
-         │ Actions & Retention Plans   │
-         └─────────────────────────────┘
+## 📖 Contents
+
+| Understand it | See it | Use it |
+|---|---|---|
+| [What the name means](#-what-the-name-means) | [Demo video](#-demo-video) | [Run it on your computer](#-run-it-on-your-computer) |
+| [The problem](#-the-problem) | [Every screen, explained](#-every-screen-explained) | [The API](#-the-api) |
+| [How it works](#-how-it-works) | [All features](#-all-features) | [Tests](#-tests) |
+| [The model](#-the-model) | [Architecture](#-architecture) | [Known limits](#-known-limits) |
+
+<br>
+
+## 🧭 What the name means
+
+**Nirnay** (निर्णय) is the Hindi word for **decision**. The score on the screen is only a signal. The decision always belongs to people.
+
+<br>
+
+## 💼 The problem
+
+Most companies learn why a person left in the exit interview. By then it is too late.
+
+| What usually happens | What Nirnaya AI does |
+|---|---|
+| Signs of stress sit in different files | Puts them together in one score for each person |
+| A risk score is just a number | Shows the main reasons next to the number |
+| Nobody knows what would help | Lets you change one thing and calculate again |
+| Managers see people one by one | Also shows the common reasons in each department |
+
+<br>
+
+## 🎬 Demo video
+
+<div align="center">
+
+<a href="https://github.com/Saket207/nirnaya-ai/blob/main/docs/demo.mp4"><img src="docs/images/demo-video.webp" alt="Play the Nirnaya AI demo video" width="85%"></a>
+
+*Click the picture to open the video. It is 1 minute 34 seconds long, with voice and captions.*
+
+</div>
+
+<br>
+
+## 🔧 How it works
+
+```mermaid
+flowchart LR
+  A["👤 Employee data<br/>6 numbers"] --> B["🌲 XGBoost<br/>gives a score"]
+  B --> C["🔍 SHAP<br/>finds the reasons"]
+  C --> D["💬 Plain words<br/>for the manager"]
+  D --> E["🔁 Change something<br/>and calculate again"]
+  E --> A
 ```
 
----
+1. **The app reads six facts about a person:** time in the company, engagement, time since the last promotion, overtime, job level and work-life balance.
+2. **An XGBoost model gives a score from 0% to 100%.** 70% or more is high risk, 40% to 69% is medium, and less than 40% is low.
+3. **SHAP shows which facts pushed the score up or down.** The server turns them into short sentences.
+4. **A manager can test a change.** For example, set overtime to zero and calculate again.
 
-## ⭐ Complete Feature Matrix
+**A real example from the app.** Ananya is one of the sample employees:
 
-| Engine / Module | Status | Core Capabilities & Technologies |
-| :--- | :---: | :--- |
-| **Editorial Homepage** | ✅ Completed | Noovotic-inspired design language, interactive scroll parallax, responsive 4-step workflow grid, Michelangelo creation hands animation, real-world case studies, and 1-click persona quick launch. |
-| **Executive Risk Dashboard** | ✅ Completed | Department filtering, risk tier distribution (High, Medium, Low), overtime burnout metrics, real-time search, quick employee dossiers, and department health indicators. |
-| **Employee Dossier & SHAP Engine** | ✅ Completed | Mathematical TreeSHAP force breakdown, feature impact weights, burnout radar chart, tenure telemetry, and 1-click AI mitigation plan generation. |
-| **Department Rollups (10 Teams)** | ✅ Completed | Aggregate risk metrics across 10 business units (Engineering, Data & AI, Sales, Operations, Product, HR, Marketing, Finance, Legal, CS), cross-department burnout comparisons. |
-| **Policy Q&A Intelligence** | ✅ Completed | ChromaDB vector search + Groq Llama-3 indexing 4 corporate handbooks with verified section citations, latency metrics (<95ms), and 6 one-click query templates. |
-| **AI Onboarding Studio** | ✅ Completed | Conversational multi-turn onboarding chat, automated resume & profile extraction, dynamic skills badge generation, and customizable 30-60-90 day milestone roadmaps. |
-| **Enterprise Directory CRUD** | ✅ Completed | Full employee management portal: search, multi-field filters, status badges, modal creation and edit forms, and real-time database synchronisation. |
-| **Persona-Based RBAC** | ✅ Completed | Instant role switchboard: **Aditi Sharma** (HR Director), **Rajiv Nair** (Engineering Lead), and **Priya Sharma** (Employee). |
+| What we change | Her score |
+|---|:---:|
+| Nothing | 🔴 **92%** |
+| Overtime from 20 hours to 0 | 🟠 **60%** |
+| Work-life balance up to 3 out of 4 as well | 🟢 **38%** |
 
----
+<br>
 
-## 🛠️ Technology Stack
+## 📸 Every screen, explained
 
-### Frontend
-- **Framework:** React 18 with Vite
-- **Styling:** Tailwind CSS with custom editorial tokens (`font-heading`, `#FBF4EF` parchment, `#312C29` charcoal, `#D9684C` terracotta)
-- **Data Visualization:** Recharts (ResponsiveContainer, BarChart, RadarChart, PieChart, Cell, Tooltip)
-- **Icons:** Lucide React (feather-light SVG iconography)
-- **Routing:** React Router v6 with active breadcrumbs and error boundary protection
+All people and numbers in these pictures are **sample data**.
 
-### Backend & Machine Learning
-- **API Framework:** FastAPI (Python 3.11 / 3.13) with asynchronous request handlers
-- **Risk Classification:** XGBoost Classifier trained on multi-dimensional workforce telemetry (`ml/train_model.py`)
-- **Model Explainability:** TreeSHAP (`shap.TreeExplainer`) isolating positive and negative feature contributions
-- **Database & ORM:** SQLAlchemy with PostgreSQL support and automated SQLite zero-configuration fallback
-- **Validation:** Pydantic v2 schemas (`backend/schemas.py`)
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/dashboard.webp" alt="Risk dashboard with 28 sample employees"><br><b>1. Risk dashboard</b><br><b>Question:</b> Who needs attention first?<br>The cards count high, medium and low risk. The list starts with the highest score. You can search, or choose one department.</td>
+    <td width="50%" valign="top"><img src="docs/images/employee.webp" alt="One employee with a 92 percent score and four reasons"><br><b>2. One employee</b><br><b>Question:</b> Why is this score so high?<br>Red cards are reasons that raise the risk. Green cards are things that help this person stay.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/edit.webp" alt="Form where overtime is changed to zero"><br><b>3. Change something</b><br><b>Question:</b> What if the overtime stops?<br>An HR admin can edit the facts of a person. Here, overtime becomes zero.</td>
+    <td width="50%" valign="top"><img src="docs/images/whatif.webp" alt="The same employee, now with a 38 percent score"><br><b>4. Calculate again</b><br><b>Question:</b> Did it help?<br>The model runs again, with a new score and new reasons. Here, the risk goes from high to low.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/team.webp" alt="Engineering team with a risk chart and the most common reasons"><br><b>5. Teams</b><br><b>Question:</b> Is it one person, or the whole team?<br>The chart counts low, medium and high risk. The list shows the most common reasons in the department.</td>
+    <td width="50%" valign="top"><img src="docs/images/onboarding.webp" alt="A 90-day plan made from an uploaded resume"><br><b>6. New employees</b><br><b>Question:</b> What should a new person do first?<br>Upload a resume (PDF, DOCX or TXT). The server fills in the form, finds skills and makes a 30-60-90 day plan.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/policy.webp" alt="A policy question with an answer and its source file"><br><b>7. Company policies</b><br><b>Question:</b> How many days of leave do I get?<br>Ask in normal words. The answer shows the policy file it comes from.</td>
+    <td width="50%" valign="top"><br><b>Colours</b><br>🔴 high risk, 🟠 medium risk, 🟢 low risk. Every colour also has its name and its number, so you never need to see colour to understand a page.</td>
+  </tr>
+</table>
 
-### Generative AI & Vector Policy RAG
-- **LLM Inference:** Groq Cloud API (`openai/gpt-oss-120b`, `llama-3.3-70b-versatile`, `llama3-70b-8192`)
-- **Vector Database:** ChromaDB vector embeddings indexing corporate policy documents
-- **Ingested Policy Handbooks:**
-  1. *Code of Conduct & Ethics* (`POL-HR-COC-2026-V4`)
-  2. *Leave & Attendance Guidelines* (`POL-HR-LVE-2026-V2`)
-  3. *Remote & Flexible Work Policy* (`POL-HR-WFH-2026-V3`)
-  4. *Travel & Expense Reimbursement Policy* (`POL-FIN-EXP-2026-V1`)
+<br>
 
----
+## ✅ All features
 
-## 📁 Repository Structure
+| Feature | What it does | How it works today |
+|---|---|---|
+| **Risk score** | Says how likely a person is to leave | ✅ Real model on the server |
+| **Reasons** | Up to four main reasons for each score | ✅ SHAP, turned into plain sentences |
+| **What if** | Change the facts and calculate again | ✅ The model runs again every time |
+| **Team pages** | Totals and common reasons for 10 departments | ✅ Calculated from the database |
+| **Employee directory** | Add, edit, search and delete people | ✅ Saved in the database |
+| **Resume reader** | Fills in the form from a file and finds skills | ✅ Python rules on the server, no paid AI needed |
+| **30-60-90 day plan** | A first plan for a new employee | ✅ Made from the skills and the role |
+| **Policy helper** | Answers questions about four policy files | 🟡 Ready answers inside the website. [Read more](#-known-limits) |
+| **Suggested action** | One next step for each person | 🟡 Stored text and simple rules |
+| **Activity data** (hours, messages, pay) | Shows how such data could look | 🟡 Simulated. Not connected to other tools |
+| **Three views** | HR admin, manager and employee | 🟡 A demo switch, not a real login |
+
+<br>
+
+## 🌲 The model
+
+| | |
+|---|---|
+| **Type** | XGBoost classifier, 100 trees, depth 4 |
+| **Trained on** | [`ml/hr_data.csv`](ml/hr_data.csv): 1,470 sample HR records |
+| **Uses** | 6 facts: time in the company, engagement, time since promotion, overtime, job level, work-life balance |
+| **Explained with** | SHAP TreeExplainer |
+| **Training code** | [`ml/train_model.py`](ml/train_model.py) |
+
+### How good is it, honestly?
+
+We tested it with 5-fold cross-validation, which means it was always checked on people it had not seen before.
+
+| Measure | Result | What it means |
+|---|:---:|---|
+| Accuracy | **84%** | It sounds good, but 84% of the people in this data stayed. Always guessing "stays" gives the same result |
+| ROC AUC | **0.73** | The better number. 0.5 is a coin flip and 1.0 is perfect. The model puts people in a useful order |
+| Recall at 50% | **24%** | With a 50% limit, it finds about one in four of the people who leave |
+
+So the score is good for deciding **who to talk to first**. It is not good enough to make a decision about anybody.
+
+> [!IMPORTANT]
+> Never use this score to fire, reject or judge a person. It is a student project, trained on sample data.
+
+<br>
+
+## 🏗 Architecture
+
+```mermaid
+flowchart TB
+  subgraph Browser["🖥️ React website · port 3000"]
+    Pages["Dashboard, employee, teams,<br/>onboarding, directory"]
+    Policy["Policy helper<br/>ready answers"]
+  end
+
+  subgraph Server["⚡ FastAPI server · port 8000"]
+    Emp["/employees"]
+    Risk["/risk"]
+    Team["/teams"]
+    Onb["/onboarding"]
+    Model["🌲 XGBoost + 🔍 SHAP"]
+    Parser["📄 Resume reader"]
+  end
+
+  DB[("🗄️ SQLite or<br/>PostgreSQL")]
+
+  Pages --> Emp --> DB
+  Pages --> Risk --> Model
+  Risk --> DB
+  Pages --> Team --> DB
+  Pages --> Onb --> Parser
+```
+
+| Tool | Job | Why this one |
+|---|---|---|
+| **React 18 + Vite** | Website | Fast to build and fast to open |
+| **Tailwind CSS** | Design | One set of colours and sizes everywhere |
+| **Recharts** | Charts | Ready charts made for React |
+| **FastAPI** | Server | Checks all data and writes its own API page |
+| **XGBoost** | Risk score | Strong on tables, and small enough for a laptop |
+| **SHAP** | Reasons | Shows how much each fact changed the score |
+| **SQLAlchemy** | Database | Uses SQLite when PostgreSQL isn't there |
+
+### Folders
 
 ```text
 nirnaya-ai/
-├── frontend/                     # React 18 + Vite + Tailwind CSS Application
-│   ├── src/
-│   │   ├── components/           # Navbar, Layout, ErrorBoundary, LoadingSkeleton
-│   │   ├── context/              # AuthContext (RBAC), ToastContext
-│   │   ├── pages/
-│   │   │   ├── HomePage.jsx               # Editorial Noovotic landing page
-│   │   │   ├── DashboardPage.jsx          # HR Executive risk command center
-│   │   │   ├── EmployeeDetailPage.jsx     # Dossier with SHAP explainability
-│   │   │   ├── TeamViewPage.jsx           # 10 Department rollups & health
-│   │   │   ├── OnboardingPage.jsx         # Conversational AI onboarding studio
-│   │   │   ├── PolicyQAPage.jsx           # Vector RAG policy intelligence
-│   │   │   ├── EmployeeManagementPage.jsx # Enterprise CRUD directory
-│   │   │   ├── LoginPage.jsx              # Persona switchboard
-│   │   │   └── NotFoundPage.jsx           # 404 brand view
-│   │   ├── services/             # Axios API client & mock fallback services
-│   │   ├── App.jsx               # Route declarations & navigation tree
-│   │   ├── main.jsx              # App entrypoint
-│   │   └── index.css             # Tailwind base layers & typography
-│   ├── package.json
-│   └── vite.config.js
-│
-├── backend/                      # FastAPI Python Application
-│   ├── main.py                   # FastAPI server entrypoint & CORS setup
-│   ├── schemas.py                # Pydantic request/response schemas
-│   ├── seed.py                   # 16-profile demo data seeding script
-│   ├── database/
-│   │   ├── db.py                 # SQLAlchemy engine & session maker
-│   │   └── models.py             # Employee ORM database models
-│   ├── routes/
-│   │   ├── employee_routes.py    # CRUD endpoints for workforce profiles
-│   │   ├── risk_routes.py        # XGBoost & SHAP prediction endpoints
-│   │   ├── team_routes.py        # Department aggregation endpoints
-│   │   └── genai_routes.py       # Onboarding, Policy Q&A, and Mitigation
-│   ├── models/
-│   │   ├── risk_model.py         # XGBoost model loader & inference wrapper
-│   │   └── risk_model.pkl        # Serialized model artifact
-│   └── genai/
-│       ├── onboarding.py         # Multi-turn profile synthesis logic
-│       ├── policy_qa.py          # ChromaDB vector retrieval + Groq LLM
-│       └── mitigation.py         # Policy-verified intervention synthesizer
-│
-├── ml/                           # Data Science & RAG Ingestion Pipeline
-│   ├── train_model.py            # Model training & serialization script
-│   ├── hr_data.csv               # Historical HR workforce dataset
-│   ├── policy_docs/              # Markdown & TXT corporate handbooks
-│   │   ├── code_of_conduct.txt
-│   │   ├── leave_policy.txt
-│   │   ├── wfh_policy.txt
-│   │   └── expense_policy.txt
-│   ├── chroma_db/                # Local vector database store (generated)
-│   └── policy_qa.py              # Standalone ingestion & query utility
-│
-├── tests/
-│   └── test_backend.py           # Pytest test suite (100% passing)
-│
-├── .env.example                  # Template for required environment keys
-├── requirements.txt              # Python dependencies
-└── README.md                     # Platform documentation
+├── backend/
+│   ├── main.py              Starts the server
+│   ├── seed.py              Adds 28 sample employees
+│   ├── schemas.py           Checks for all data
+│   ├── database/            Tables and the connection
+│   ├── routes/              employees, risk, teams, onboarding
+│   ├── models/risk_model.py Score, reasons and summary
+│   └── genai/onboarding.py  Reads resumes and makes the 90-day plan
+├── frontend/src/
+│   ├── pages/               One file for each screen
+│   ├── components/          Shared parts
+│   └── api/api.js           Talks to the server, and holds the policy answers
+├── ml/
+│   ├── train_model.py       Trains the model
+│   ├── hr_data.csv          Training data
+│   ├── policy_docs/         Four sample company policies
+│   └── policy_qa.py         Experiment: policy answers with ChromaDB and Groq
+├── tests/test_backend.py    8 tests
+└── docs/                    API notes, pictures and the demo video
 ```
 
----
+<br>
 
-## 🔌 API Specification & Contracts
+## 🚀 Run it on your computer
 
-### 1. Workforce & Employee Directory
-- `GET /employees` — Returns list of all active employee profiles with department and tenure filters.
-- `GET /employees/{id}` — Returns complete employee profile with compensation metrics and telemetry.
-- `POST /employees` — Creates a new employee record and computes baseline risk.
-- `PUT /employees/{id}` — Updates employee information and triggers model re-scoring.
-- `DELETE /employees/{id}` — Archives employee profile from active directory.
+**You need:** [Python](https://www.python.org/downloads/) 3.10 or newer, [Node.js](https://nodejs.org) 18 or newer, and [Git](https://git-scm.com). You don't need any API key.
 
-### 2. Explainable Risk Engine
-- `GET /risk/{id}` — Returns computed flight probability, risk categorization (`Low`, `Medium`, `High`), and mathematical SHAP drivers:
-  ```json
-  {
-    "employee_id": "EMP001",
-    "riskScore": 0.74,
-    "riskLevel": "High",
-    "summary": "Elevated flight probability driven by chronic overtime burden and stagnated promotion interval.",
-    "reasons": [
-      "+0.28: 14.5 hrs/week overtime exceeds department safe ceiling",
-      "+0.19: 22 months elapsed since last promotion review",
-      "+0.11: Compa-ratio 0.88 is below the 50th percentile for Level 4"
-    ],
-    "protectiveFactors": [
-      "-0.15: Top quartile performance rating (4.6/5.0)",
-      "-0.08: High engagement score on Q3 pulse survey (78/100)"
-    ]
-  }
-  ```
-
-### 3. Department Rollups
-- `GET /teams/{department}/risk-summary` — Aggregates team size, average attrition risk, burnout alerts, and high-risk employee rosters.
-
-### 4. Policy Q&A & Generative AI
-- `POST /policy/ask` — Semantic retrieval over corporate handbooks returning grounded guidance with citations:
-  ```json
-  {
-    "question": "Can an employee request 3 consecutive weeks of remote work during personal exigencies?",
-    "answer": "Yes. Under Section 4.2 of the Remote & Flexible Work Policy (POL-HR-WFH-2026-V3), employees in good standing may request up to 30 continuous calendar days of remote work with approval from their Tier 1 Manager and Department Head.",
-    "policy_source": "POL-HR-WFH-2026-V3 (Section 4.2: Extended Remote Protocols)",
-    "confidence": 0.94
-  }
-  ```
-- `POST /onboarding/chat` — Natural language chat endpoint that updates candidate profiles dynamically.
-- `GET /mitigation/{id}` — Generates policy-checked retention proposals based on an employee's exact SHAP breakdown.
-
----
-
-## ⚙️ Quickstart & Local Setup
-
-### Prerequisites
-- **Python:** 3.10, 3.11, or 3.13
-- **Node.js:** v18+ and `npm`
-- **Git**
-
-### 1. Clone & Set Up Environment
+### Step 1: Copy the project
 
 ```bash
-git clone https://github.com/curious-coders/nirnaya-ai.git
+git clone https://github.com/Saket207/nirnaya-ai.git
 cd nirnaya-ai
-
-# Copy environment configuration
-cp .env.example .env
 ```
 
-Edit `.env` and provide your Groq API key (optional for core features, uses intelligent mock responses if unset):
-```env
-GROQ_API_KEY=gsk_your_groq_api_key_here
-DATABASE_URL=sqlite:///./nirnaya.db
-PORT=8000
-```
-
-### 2. Backend Setup & Run
+### Step 2: Install the server
 
 ```bash
-# Create and activate Python virtual environment
 python -m venv venv
-
-# Windows:
-venv\Scripts\activate
-# macOS / Linux:
-# source venv/bin/activate
-
-# Install dependencies
+venv\Scripts\activate            # Windows
+# source venv/bin/activate       # Mac and Linux
 pip install -r requirements.txt
-
-# Seed 16 comprehensive demo profiles
-python -m backend.seed
-
-# Optional: Regenerate ChromaDB vector embeddings
-python ml/policy_qa.py
-
-# Launch FastAPI development server
-uvicorn backend.main:app --reload --port 8000
 ```
 
-The FastAPI backend will be live at:
-- **API Server:** `http://localhost:8000`
-- **Interactive Swagger Docs:** `http://localhost:8000/docs`
-- **Alternative ReDoc Docs:** `http://localhost:8000/redoc`
+### Step 3: Train the model and add sample people
 
-### 3. Frontend Setup & Run
+```bash
+python ml/train_model.py
+python -m backend.seed
+```
 
-In a separate terminal window:
+> [!TIP]
+> Don't skip the first command. The trained model isn't on GitHub, and the server can't start without it. It takes a few seconds.
+
+### Step 4: Start the server
+
+```bash
+uvicorn backend.main:app --port 8000
+```
+
+Open **http://localhost:8000/docs** to see every API route.
+
+### Step 5: Start the website
+
+Open a second terminal:
 
 ```bash
 cd frontend
-
-# Install npm packages
 npm install
-
-# Start Vite development server
 npm run dev
 ```
 
-The frontend application will be live at:
-- **Web App:** `http://localhost:3000`
+Open **http://localhost:3000** and choose a demo role. That's it!
 
----
+<details>
+<summary><b>Settings (all optional)</b></summary>
 
-## 🧪 Testing & Verification
+<br>
 
-Run the comprehensive automated test suite verifying database models, CRUD operations, risk scoring, and API response contracts:
+| Setting | Where | What it does |
+|---|---|---|
+| `DATABASE_URL` | `.env` | Your PostgreSQL address. Without it, the app makes a local SQLite file called `nirnaya.db` |
+| `VITE_API_URL` | `frontend/.env` | Address of the server. Default is `http://localhost:8000` |
+| `GROQ_API_KEY` | `.env` | Only for the experiment in `ml/policy_qa.py`. The website doesn't use it |
+
+Never put `.env` on GitHub. This project already ignores it.
+
+</details>
+
+<br>
+
+## 🔌 The API
+
+| Method and address | What it does |
+|---|---|
+| `GET /employees` | All employees. Add `?department=Sales` to choose one team |
+| `POST /employees` | Add a person |
+| `GET` `PUT` `DELETE /employees/{id}` | Read, change or remove a person |
+| `GET /employees/{id}/telemetry` | Simulated activity data |
+| `GET /risk/{id}` | Run the model, save the score and return the reasons |
+| `POST /risk/{id}/mitigation` | Suggested next step |
+| `GET /teams/{department}/risk-summary` | Totals and common reasons for a department |
+| `POST /onboarding/upload-resume` | Read a resume file |
+| `POST /onboarding/parse-resume-text` | Read resume text |
+| `POST /onboarding/chat` | Fill in a profile by chatting |
+| `POST /onboarding/analyze` | Skills and a 90-day plan |
+
+<details>
+<summary><b>Example answer from <code>/risk/{id}</code></b></summary>
+
+<br>
+
+```json
+{
+  "id": "emp-eng-004",
+  "name": "Ananya Verma",
+  "riskScore": 0.92,
+  "riskLevel": "High",
+  "reasons": [
+    "Still very new (8 months) — early tenure carries naturally higher flight risk",
+    "Regularly working overtime — a known early indicator of burnout",
+    "Lower job level (1) — may feel limited growth headroom",
+    "Poor work-life balance rating (1/4)"
+  ],
+  "protectiveFactors": []
+}
+```
+
+This is the main part of the answer. The full answer also has all the employee's details.
+
+</details>
+
+<br>
+
+## 🧪 Tests
 
 ```bash
-# Run backend pytest suite
-python -m pytest tests/test_backend.py -v
+python -m pytest tests
 ```
 
-Expected output:
-```text
-tests/test_backend.py::test_root_endpoint PASSED                         [ 12%]
-tests/test_backend.py::test_get_employees PASSED                         [ 25%]
-tests/test_backend.py::test_create_employee PASSED                       [ 37%]
-tests/test_backend.py::test_risk_prediction PASSED                       [ 50%]
-tests/test_backend.py::test_team_risk_summary PASSED                     [ 62%]
-tests/test_backend.py::test_policy_qa_endpoint PASSED                    [ 75%]
-tests/test_backend.py::test_onboarding_chat PASSED                       [ 87%]
-tests/test_backend.py::test_mitigation_action PASSED                     [100%]
-============================== 8 passed in 2.65s ==============================
-```
+There are **8 tests**, and all 8 passed on 20 December 2026. They check the server, the employee list, adding a person, the risk score, the suggested action, the team totals, the activity data and the two routes that aren't built yet.
 
-Build the production frontend bundle to verify zero compilation or stylesheet errors:
+<br>
 
-```bash
-cd frontend
-npm run build
-```
+## ⚠️ Known limits
 
----
+We want this page to be honest, so here is what is not finished:
 
-## 🎨 Design Philosophy & Color System
+- **Sample data only.** No real company or employee is in this project.
+- **The policy helper is simple.** Its answers are written into the website and found by matching words. The version with a real AI search ([`ml/policy_qa.py`](ml/policy_qa.py)) works on its own, but the website doesn't use it yet. `/policy/ask` returns "not built yet" (501).
+- **Suggested actions are not written by AI.** They are stored text and simple rules. `/mitigation/generate` also returns 501.
+- **There is no real login.** The role buttons are for the demo. Don't put real people's data here.
+- **Activity data is simulated.** It is not connected to any HR, login or survey tool.
+- **The model was not checked for fairness.** That must happen before anyone uses a tool like this for real.
+- **There is no live website yet.** You can run it on your computer.
 
-Nirnaya.ai adopts an editorial, high-trust visual identity inspired by **Noovotic**:
-- **Parchment Canvas (`#FBF4EF` / `#FAF6F2`):** Warm, paper-like background that eliminates screen fatigue during intensive HR evaluations.
-- **Deep Espresso Charcoal (`#312C29`):** Authoritative, ultra-readable typography and primary interactive surfaces.
-- **Terracotta Orange (`#D9684C`):** Highlighting key callouts, model metrics, critical risk indicators, and active workflow states.
-- **Soft Muted Borders (`#DED1C9`):** Subtle organic card enclosures ensuring clean separation without harsh lines.
-- **Monochrome Architectural Imagery:** Clean black-and-white editorial photography reflecting enterprise seriousness.
+### What we would do next
 
----
+1. Connect the AI policy search to the website.
+2. Add a real login with safe passwords.
+3. Find more of the people who leave, with better data and a better limit.
+4. Check the model for unfair results between groups.
 
-## 👥 Hackathon Team & Credits
+<br>
 
-**Team Curious Coders**  
-*Department of Computer Science & Engineering*  
-**Dayananda Sagar College of Engineering (DSCE), Bengaluru**
+## 👥 Team
 
-- **Project Lead & Full-Stack Architecture:** Team Curious Coders
-- **Machine Learning & SHAP Formulation:** Team Curious Coders
-- **Generative AI & Policy Vector Retrieval:** Team Curious Coders
-- **Frontend & Editorial UX Engineering:** Team Curious Coders
+**Team Curious Coders**, Dayananda Sagar College of Engineering (DSCE), Bengaluru.
 
----
+<div align="center">
+<br>
 
-## 📄 License & Attribution
+*The score is a signal. People should make the final decision.*
 
-Developed for the **DSCE Hackathon 2026** under the *AI in Human Resources & Workforce Intelligence* track.  
-All brand assets, design tokens, and model configurations are maintained by Team Curious Coders.
+<sub>Demo video voice: <a href="https://elevenlabs.io">elevenlabs.io</a> (AI voice)</sub>
+
+</div>
