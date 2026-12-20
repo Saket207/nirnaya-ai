@@ -59,14 +59,14 @@ const Layout = ({ children }) => {
       label: 'Onboarding Agent',
       icon: UserCheck,
       roles: [ROLES.EMPLOYEE, ROLES.HR_STAFF, ROLES.HR_ADMIN],
-      badge: 'GenAI'
+      badge: 'Resume'
     },
     {
       to: '/policy',
       label: 'Policy Q&A',
       icon: BookOpen,
       roles: [ROLES.EMPLOYEE, ROLES.HR_STAFF, ROLES.HR_ADMIN],
-      badge: 'RAG'
+      badge: 'Q&A'
     },
     {
       to: '/admin/employees',

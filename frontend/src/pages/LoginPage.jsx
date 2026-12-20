@@ -79,7 +79,7 @@ const LoginPage = () => {
               </div>
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-[#D9684C] mt-0.5 flex-shrink-0" />
-                <span className="text-[#FBF4EF]/90">RAG Policy Q&A with verifiable document citations</span>
+                <span className="text-[#FBF4EF]/90">Policy answers that show their source file</span>
               </div>
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-[#D9684C] mt-0.5 flex-shrink-0" />
@@ -90,7 +90,7 @@ const LoginPage = () => {
 
           <div className="relative z-10 pt-8 border-t border-white/10 mt-8">
             <p className="text-[11px] text-[#FBF4EF]/80 font-medium">Team Curious Coders • DSCE Hackathon</p>
-            <p className="text-[10px] text-[#FBF4EF]/60">FastAPI • XGBoost • ChromaDB • Groq LLM • React</p>
+            <p className="text-[10px] text-[#FBF4EF]/60">FastAPI • XGBoost • SHAP • React</p>
           </div>
         </div>
 

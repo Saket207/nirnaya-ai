@@ -26,7 +26,7 @@ const RiskGauge = ({ score = 0, level = 'Low' }) => {
           {getStatusIcon()}
           <div>
             <h4 className="text-sm font-heading font-bold text-[#312C29]">Attrition Risk Prediction</h4>
-            <p className="text-xs text-[#7A736E]">XGBoost Classification Model (84% test accuracy)</p>
+            <p className="text-xs text-[#7A736E]">XGBoost Classification Model (ROC AUC 0.73 on sample data)</p>
           </div>
         </div>
         <div className="text-right">

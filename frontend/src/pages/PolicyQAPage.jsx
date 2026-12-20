@@ -142,7 +142,7 @@ const PolicyQAPage = () => {
       const errorMsg = {
         id: `bot-err-${Date.now()}`,
         sender: 'bot',
-        text: "I encountered a difficulty querying the policy vector store. Please ensure the backend ChromaDB / Groq service is accessible.",
+        text: "Something went wrong. Please try your question again.",
         source: 'Error connecting',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
@@ -174,11 +174,11 @@ const PolicyQAPage = () => {
           <h1 className="text-2xl font-heading font-bold tracking-tight text-[#312C29] flex items-center gap-2.5">
             <span>Policy Q&A Intelligence</span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#2E7D32] border border-[#A5D6A7] uppercase tracking-wider">
-              Verified Citations
+              Shows its source
             </span>
           </h1>
           <p className="text-xs text-[#7A736E] mt-0.5">
-            RAG Assistant powered by ChromaDB vector retrieval & Groq LLM with official document citations.
+            Ready answers from four sample policy files. Each answer shows the file it comes from.
           </p>
         </div>
 
@@ -274,7 +274,7 @@ const PolicyQAPage = () => {
               </div>
               <div className="bg-[#FAF6F2] border border-[#DED1C9] rounded-2xl rounded-tl-none p-4 flex items-center gap-2 text-xs text-[#7A736E]">
                 <Sparkles className="w-4 h-4 text-[#D9684C] animate-spin" />
-                <span>Searching policy vector store & synthesizing verified answer...</span>
+                <span>Looking for the answer in the policy files...</span>
               </div>
             </div>
           )}
@@ -292,7 +292,7 @@ const PolicyQAPage = () => {
                 <span>Suggested Inquiries ({filteredSuggestions.length})</span>
               </span>
               <span className="text-[10px] font-bold bg-[#FDEAE5] text-[#B2553E] border border-[#D9684C]/30 px-2 py-0.5 rounded-full uppercase">
-                35 Verified Prompts
+                35 ready questions
               </span>
             </div>
 

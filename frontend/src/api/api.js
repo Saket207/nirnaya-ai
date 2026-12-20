@@ -465,14 +465,14 @@ export const api = {
             answer: matched.answer,
             source: matched.source,
             policyCode: matched.policyCode,
-            fallbackNotice: 'Answer retrieved via local verified policy documents (Backend GenAI agent stub 501).'
+            fallbackNotice: 'Ready answer from the sample policy files.'
           };
         }
 
         return {
           answer: 'This specific query is not explicitly covered by the available HR policy documents (Leave, WFH, Expense, and Code of Conduct). Please consult with your People Operations Business Partner.',
           source: 'Not covered by policy',
-          fallbackNotice: 'Verified against current policy repository.'
+          fallbackNotice: 'No matching answer in the sample policy files.'
         };
       }
       throw err;

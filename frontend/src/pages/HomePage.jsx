@@ -75,20 +75,20 @@ const HomePage = () => {
       number: '01',
       title: 'Observe',
       iconType: 'quad',
-      description: 'We continuously capture telemetry across Okta SSO logins, overtime hours, and compa-ratios. Every weak signal counts.',
-      badge: 'Okta & Workday Telemetry',
+      description: 'We read six facts about each person, such as overtime, time since promotion and work-life balance.',
+      badge: 'Employee records',
       image: ASSETS.processObserve,
-      metric: '0.84 Retention R²'
+      metric: '6 facts per person'
     },
     {
       step: 'Step 2',
       number: '02',
       title: 'Quantify',
       iconType: 'star',
-      description: 'We quantify calibrated attrition flight probabilities through gradient boosted trees, clustering workforce risk tiers.',
+      description: 'We estimate the chance of leaving through gradient boosted trees, clustering workforce risk tiers.',
       badge: 'XGBoost Risk Classifier',
       image: ASSETS.processQuantify,
-      metric: '84.2% ML Accuracy'
+      metric: '0.73 ROC AUC'
     },
     {
       step: 'Step 3',
@@ -105,10 +105,10 @@ const HomePage = () => {
       number: '04',
       title: 'Intervene',
       iconType: 'compass',
-      description: 'We synthesize policy-verified retention playbooks cross-referenced with active company handbooks and compensation guidelines.',
-      badge: 'ChromaDB & Groq RAG',
+      description: 'We suggest one simple next step for each person. A manager always makes the final decision.',
+      badge: 'Suggested next step',
       image: ASSETS.processIntervene,
-      metric: '<95ms Policy Audit'
+      metric: 'A person decides'
     }
   ];
 
@@ -174,7 +174,7 @@ const HomePage = () => {
         <nav className="hidden md:flex items-center gap-8 text-xs font-semibold text-[#5D5753]">
           <a href="#solutions" className="hover:text-[#312C29] transition-colors">Solutions</a>
           <a href="#process" className="hover:text-[#312C29] transition-colors">4-Step Process</a>
-          <a href="#cases" className="hover:text-[#312C29] transition-colors">Evidence</a>
+          <a href="#cases" className="hover:text-[#312C29] transition-colors">Example</a>
           <a href="#get-started" className="hover:text-[#312C29] transition-colors">Action Center</a>
           <a href="#governance" className="hover:text-[#312C29] transition-colors">Governance</a>
         </nav>
@@ -232,7 +232,7 @@ const HomePage = () => {
             </h1>
 
             <p className="text-base sm:text-lg text-[#5D5753] leading-relaxed max-w-2xl">
-              Stop relying on lagging exit interviews. Nirnaya unifies continuous attendance and compensation telemetry, mathematically explainable XGBoost attrition risk scoring, and vector policy governance into an executive command center.
+              Don't wait for the exit interview. Nirnaya shows who may leave and why, with an XGBoost risk score, clear reasons from SHAP, and a simple policy helper. This demo uses sample data.
             </p>
 
             {/* CTAs and 1-Click Persona Triggers */}
@@ -267,16 +267,16 @@ const HomePage = () => {
 
               <div className="flex items-center gap-4 text-xs text-[#5D5753]">
                 <div className="border-l border-[#DED1C9] pl-4 hidden sm:block">
-                  <span className="block text-[10px] uppercase font-bold text-[#7A736E]">ML Accuracy</span>
-                  <strong className="font-mono text-[#312C29] text-sm">84.2%</strong>
+                  <span className="block text-[10px] uppercase font-bold text-[#7A736E]">ROC AUC</span>
+                  <strong className="font-mono text-[#312C29] text-sm">0.73</strong>
                 </div>
                 <div className="border-l border-[#DED1C9] pl-4">
                   <span className="block text-[10px] uppercase font-bold text-[#7A736E]">Policy Books</span>
                   <strong className="font-mono text-[#312C29] text-sm">4 Handbooks</strong>
                 </div>
                 <div className="border-l border-[#DED1C9] pl-4">
-                  <span className="block text-[10px] uppercase font-bold text-[#7A736E]">RAG Latency</span>
-                  <strong className="font-mono text-[#2E7D32] text-sm">&lt;95ms</strong>
+                  <span className="block text-[10px] uppercase font-bold text-[#7A736E]">Sample staff</span>
+                  <strong className="font-mono text-[#2E7D32] text-sm">28</strong>
                 </div>
               </div>
             </div>
@@ -299,7 +299,7 @@ const HomePage = () => {
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full bg-[#2E7D32] animate-pulse" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#7A736E]">Live Telemetry</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#7A736E]">Sample card</span>
                   </div>
                   <span className="text-[10px] font-bold bg-[#E8F5E9] text-[#2E7D32] px-2 py-0.5 rounded-full border border-[#A5D6A7]">
                     Low Risk (23%)
@@ -313,7 +313,7 @@ const HomePage = () => {
                   </div>
                   <div className="flex items-center justify-between pt-1 text-[10px] text-[#7A736E]">
                     <span>Policy Standard: POL-HR-COC-2026-V4</span>
-                    <span className="text-[#2E7D32] font-bold">Policy-Verified ✓</span>
+                    <span className="text-[#2E7D32] font-bold">Example</span>
                   </div>
                 </div>
               </div>
@@ -342,7 +342,7 @@ const HomePage = () => {
               </div>
               <h3 className="text-lg font-heading font-bold text-[#312C29]">Explainability Over Black Boxes</h3>
               <p className="text-xs text-[#5D5753] leading-relaxed">
-                HR leaders cannot defend algorithmic decisions they cannot explain. Nirnaya uses TreeSHAP attribution to pinpoint the exact dollar, month, and hour driving every attrition forecast.
+                HR leaders cannot defend algorithmic decisions they cannot explain. Nirnaya uses TreeSHAP attribution to show which facts pushed each score up or down.
               </p>
             </div>
 
@@ -350,9 +350,9 @@ const HomePage = () => {
               <div className="w-12 h-12 rounded-xl bg-[#FAF6F2] text-[#D9684C] flex items-center justify-center font-bold">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-heading font-bold text-[#312C29]">Policy Verification Guardrails</h3>
+              <h3 className="text-lg font-heading font-bold text-[#312C29]">People Make the Decision</h3>
               <p className="text-xs text-[#5D5753] leading-relaxed">
-                Interventions must never violate internal equity guidelines or collective agreements. All mitigation plans are audited against active corporate handbooks with verified section citations.
+                The score is only a signal. It helps a manager choose who to talk to first. It must never be used to fire, reject or judge a person.
               </p>
             </div>
 
@@ -360,9 +360,9 @@ const HomePage = () => {
               <div className="w-12 h-12 rounded-xl bg-[#FAF6F2] text-[#D9684C] flex items-center justify-center font-bold">
                 <Activity className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-heading font-bold text-[#312C29]">Continuous Signal Telemetry</h3>
+              <h3 className="text-lg font-heading font-bold text-[#312C29]">Test a Change First</h3>
               <p className="text-xs text-[#5D5753] leading-relaxed">
-                Single sign-on heartbeats, overtime trends, and compa-ratio benchmarks detect flight signals months in advance, giving managers time to conduct meaningful retention conversations.
+                Change one fact, such as overtime, and calculate again. You can see what may help before you act.
               </p>
             </div>
           </div>
@@ -379,7 +379,7 @@ const HomePage = () => {
             </h2>
           </div>
           <p className="text-xs text-[#7A736E] max-w-md">
-            Four specialized engines working in concert to bridge raw HR data with verified leadership decisions.
+            Four specialized engines working in concert to connect HR data with better decisions.
           </p>
         </div>
 
@@ -392,7 +392,7 @@ const HomePage = () => {
               </div>
               <h3 className="text-base font-heading font-bold text-[#312C29]">XGBoost & SHAP Risk Engine</h3>
               <p className="text-xs text-[#5D5753] leading-relaxed">
-                Trained on enterprise attrition datasets with 84% accuracy. Computes flight probability and isolates push vs pull drivers.
+                Trained on 1,470 sample HR records (ROC AUC 0.73). Computes flight probability and isolates push vs pull drivers.
               </p>
             </div>
             <div className="pt-6 border-t border-[#DED1C9] mt-6">
@@ -430,7 +430,7 @@ const HomePage = () => {
               </div>
               <h3 className="text-base font-heading font-bold text-[#312C29]">Policy Q&A Intelligence</h3>
               <p className="text-xs text-[#5D5753] leading-relaxed">
-                ChromaDB vector retrieval + Groq LLM indexing 4 policy books with 35+ verified inquiries and exact handbook section citations.
+                Ready answers to 35 common questions from 4 sample policy files. Each answer shows its source file.
               </p>
             </div>
             <div className="pt-6 border-t border-[#DED1C9] mt-6">
@@ -478,7 +478,7 @@ const HomePage = () => {
                 A process that begins with common sense.
               </h2>
               <p className="text-xs sm:text-sm text-white/70 leading-relaxed pt-1">
-                How Nirnaya converts continuous enterprise signals into high-confidence, policy-verified human capital decisions.
+                How Nirnaya turns employee records into a clear score, reasons and a next step.
               </p>
             </div>
 
@@ -570,13 +570,13 @@ const HomePage = () => {
           <div className="bg-[#D9684C] rounded-3xl p-8 sm:p-10 text-white shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
               <span className="inline-block text-[10px] font-bold uppercase tracking-widest text-white/80 bg-white/20 px-3 py-1 rounded-full">
-                Production Ready
+                Hackathon Demo
               </span>
               <h3 className="text-2xl sm:text-3xl font-heading font-extrabold text-white tracking-tight">
-                Ready to deploy explainable workforce intelligence?
+                Ready to try it with sample data?
               </h3>
               <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
-                Empower HR leaders and team managers with continuous telemetry, calibrated XGBoost attrition predictions, and policy-governed retention playbooks.
+                Empower HR leaders and team managers with a risk score, clear reasons and a simple next step.
               </p>
             </div>
 
@@ -598,117 +598,33 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ── 6. Evidence & Case Studies (Noovotic's "We help brands grow") ── */}
-      <section id="cases" className="px-6 lg:px-12 py-20 max-w-7xl mx-auto space-y-16">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-xl space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[#D9684C]">Proven Outcomes</span>
-            <h2 className="text-3xl sm:text-4xl font-heading font-bold text-[#312C29]">
-              Real-world workforce intelligence in action.
-            </h2>
-          </div>
-          <p className="text-xs text-[#7A736E] max-w-md">
-            Examining how explainable SHAP modeling prevents unforced turnover in high-demand technical and revenue teams.
+      {/* ── 6. Worked example from the sample data ── */}
+      <section id="cases" className="px-6 lg:px-12 py-20 max-w-7xl mx-auto space-y-10">
+        <div className="max-w-xl space-y-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[#D9684C]">Example from the sample data</span>
+          <h2 className="text-3xl sm:text-4xl font-heading font-bold text-[#312C29]">
+            See what could help one person.
+          </h2>
+          <p className="text-xs text-[#7A736E]">
+            Ananya Verma is a sample employee. You can repeat these steps yourself in the app.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Case 1 */}
-          <div className="bg-white rounded-3xl border border-[#DED1C9] overflow-hidden shadow-xs hover:shadow-md transition-shadow">
-            <img src={ASSETS.teamReview} alt="Engineering Case Study" className="w-full h-48 object-cover filter contrast-[1.02]" />
-            <div className="p-6 space-y-3">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-bold text-[#312C29]">Engineering</span>
-                <span className="font-semibold text-[#2E7D32] bg-[#E8F5E9] px-2 py-0.5 rounded-full border border-[#A5D6A7]">Resolved</span>
-              </div>
-              <h3 className="text-base font-heading font-bold text-[#312C29]">Senior Backend Lead Overtime Mitigation</h3>
-              <p className="text-xs text-[#5D5753] leading-relaxed">
-                Telemetry detected 14 consecutive weeks of &gt;12 hrs overtime. Nirnaya recommended a sprint workload rebalance with verified WFH rest-day compliance.
-              </p>
-            </div>
+          <div className="bg-white rounded-3xl border border-[#DED1C9] p-7 shadow-xs space-y-3">
+            <strong className="block text-5xl font-heading font-extrabold text-[#C62828]">92%</strong>
+            <h3 className="text-base font-heading font-bold text-[#312C29]">Today: high risk</h3>
+            <p className="text-xs text-[#5D5753] leading-relaxed">New to the company, regular overtime, a low job level and poor work-life balance.</p>
           </div>
-
-          {/* Case 2 */}
-          <div className="bg-white rounded-3xl border border-[#DED1C9] overflow-hidden shadow-xs hover:shadow-md transition-shadow">
-            <img src={ASSETS.meeting} alt="Data AI Case Study" className="w-full h-48 object-cover filter contrast-[1.02]" />
-            <div className="p-6 space-y-3">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-bold text-[#312C29]">Data & AI</span>
-                <span className="font-semibold text-[#D9684C] bg-[#FDEAE5] px-2 py-0.5 rounded-full border border-[#D9684C]/30">Calibrated</span>
-              </div>
-              <h3 className="text-base font-heading font-bold text-[#312C29]">Staff ML Engineer Stagnation Guardrail</h3>
-              <p className="text-xs text-[#5D5753] leading-relaxed">
-                SHAP identified 18 months without level calibration despite top quartile code contributions. Prompted automated promotion review under Section 2.1.
-              </p>
-            </div>
+          <div className="bg-white rounded-3xl border border-[#DED1C9] p-7 shadow-xs space-y-3">
+            <strong className="block text-5xl font-heading font-extrabold text-[#D9684C]">60%</strong>
+            <h3 className="text-base font-heading font-bold text-[#312C29]">Overtime stops: medium risk</h3>
+            <p className="text-xs text-[#5D5753] leading-relaxed">Change overtime from 20 hours to zero, and calculate again.</p>
           </div>
-
-          {/* Case 3 */}
-          <div className="bg-white rounded-3xl border border-[#DED1C9] overflow-hidden shadow-xs hover:shadow-md transition-shadow">
-            <img src={ASSETS.deskWork} alt="Product Case Study" className="w-full h-48 object-cover filter contrast-[1.02]" />
-            <div className="p-6 space-y-3">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-bold text-[#312C29]">Product & Design</span>
-                <span className="font-semibold text-[#2E7D32] bg-[#E8F5E9] px-2 py-0.5 rounded-full border border-[#A5D6A7]">Protected</span>
-              </div>
-              <h3 className="text-base font-heading font-bold text-[#312C29]">Principal Product Designer Retention</h3>
-              <p className="text-xs text-[#5D5753] leading-relaxed">
-                Synthesized verified L&D certification allowance and cross-functional leadership charter, decreasing flight probability from 68% down to 21%.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 7. Client & Leadership Testimonials ── */}
-      <section className="px-6 lg:px-12 py-20 bg-[#FAF6F2] border-y border-[#DED1C9]">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="max-w-xl space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[#D9684C]">Executive Feedback</span>
-            <h2 className="text-3xl font-heading font-bold text-[#312C29]">
-              Trusted by People Operations & Engineering Leaders
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white p-7 rounded-3xl border border-[#DED1C9] shadow-xs space-y-4 flex flex-col justify-between">
-              <p className="text-xs text-[#312C29] leading-relaxed italic">
-                "Nirnaya turned our quarterly attrition reviews from subjective guessing into mathematically rigorous, policy-backed conversations. We preserved our core backend leads during the scaling phase."
-              </p>
-              <div className="flex items-center gap-3 pt-4 border-t border-[#DED1C9]">
-                <img src={ASSETS.portraitWoman} alt="Chief People Officer" className="w-10 h-10 rounded-full object-cover filter grayscale" />
-                <div>
-                  <h4 className="text-xs font-heading font-bold text-[#312C29]">Ananya Deshmukh</h4>
-                  <p className="text-[11px] text-[#7A736E]">Chief People Officer, CloudScale</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-7 rounded-3xl border border-[#DED1C9] shadow-xs space-y-4 flex flex-col justify-between">
-              <p className="text-xs text-[#312C29] leading-relaxed italic">
-                "The SHAP explainability breakdown gives managers immediate clarity. It doesn't just say an engineer is at risk; it shows that overtime burden is the villain and recent promotion is protecting them."
-              </p>
-              <div className="flex items-center gap-3 pt-4 border-t border-[#DED1C9]">
-                <img src={ASSETS.portraitMan} alt="VP of Engineering" className="w-10 h-10 rounded-full object-cover filter grayscale" />
-                <div>
-                  <h4 className="text-xs font-heading font-bold text-[#312C29]">Rajiv Nair</h4>
-                  <p className="text-[11px] text-[#7A736E]">VP of Engineering, Apex Systems</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-7 rounded-3xl border border-[#DED1C9] shadow-xs space-y-4 flex flex-col justify-between">
-              <p className="text-xs text-[#312C29] leading-relaxed italic">
-                "Having the RAG policy assistant immediately cite the exact handbook clause for compensation guardrails eliminates HR compliance risks during counter-offers."
-              </p>
-              <div className="flex items-center gap-3 pt-4 border-t border-[#DED1C9]">
-                <img src={ASSETS.portraitExecutive} alt="Director People Ops" className="w-10 h-10 rounded-full object-cover filter grayscale" />
-                <div>
-                  <h4 className="text-xs font-heading font-bold text-[#312C29]">Suresh Menon</h4>
-                  <p className="text-[11px] text-[#7A736E]">Director of People Operations</p>
-                </div>
-              </div>
-            </div>
+          <div className="bg-white rounded-3xl border border-[#DED1C9] p-7 shadow-xs space-y-3">
+            <strong className="block text-5xl font-heading font-extrabold text-[#2E7D32]">38%</strong>
+            <h3 className="text-base font-heading font-bold text-[#312C29]">Better balance: low risk</h3>
+            <p className="text-xs text-[#5D5753] leading-relaxed">Raise work-life balance to 3 out of 4 as well. The model gives a new score and new reasons.</p>
           </div>
         </div>
       </section>
@@ -774,7 +690,7 @@ const HomePage = () => {
           </h2>
 
           <p className="text-xs sm:text-sm text-[#5D5753] leading-relaxed max-w-md mx-auto">
-            Bridge empirical attendance telemetry, explainable attrition algorithms, and verified corporate policy into one unified workspace.
+            Risk scores, clear reasons and company policies in one place.
           </p>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -815,7 +731,7 @@ const HomePage = () => {
               </span>
             </div>
             <p className="text-[11px] text-[#5D5753] leading-relaxed">
-              AI-driven workforce intelligence platform. Explainable attrition prediction and verifiable policy governance for modern enterprises.
+              AI-driven workforce intelligence platform. A student project that explains why people may leave.
             </p>
             <div className="text-[10px] font-mono text-[#7A736E] pt-2">
               Team Curious Coders • DSCE Hackathon
@@ -840,8 +756,7 @@ const HomePage = () => {
             <ul className="space-y-1.5 text-[11px] text-[#5D5753]">
               <li>FastAPI Async REST Backend</li>
               <li>XGBoost Classifier + SHAP Explainer</li>
-              <li>ChromaDB Vector Embeddings</li>
-              <li>Groq LLM Llama-3 Inference</li>
+              <li>SQLAlchemy with SQLite or PostgreSQL</li>
               <li>React + Tailwind CSS + Recharts</li>
             </ul>
           </div>
@@ -856,7 +771,7 @@ const HomePage = () => {
             <div className="pt-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#2E7D32] bg-[#E8F5E9] px-2.5 py-1 rounded-full border border-[#A5D6A7]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#2E7D32]"></span>
-                Production Ready Build v1.0
+                Hackathon Demo v1.0
               </span>
             </div>
           </div>

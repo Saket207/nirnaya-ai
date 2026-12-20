@@ -348,6 +348,7 @@ There are **8 tests**, and all 8 passed on 20 December 2026. They check the serv
 We want this page to be honest, so here is what is not finished:
 
 - **Sample data only.** No real company or employee is in this project.
+- **The video shows an earlier home page.** We changed some words there, so they match what the app really does.
 - **The policy helper is simple.** Its answers are written into the website and found by matching words. The version with a real AI search ([`ml/policy_qa.py`](ml/policy_qa.py)) works on its own, but the website doesn't use it yet. `/policy/ask` returns "not built yet" (501).
 - **Suggested actions are not written by AI.** They are stored text and simple rules. `/mitigation/generate` also returns 501.
 - **There is no real login.** The role buttons are for the demo. Don't put real people's data here.
