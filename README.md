@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="docs/demo.mp4"><img src="docs/images/banner.webp" alt="Nirnaya AI: see who may leave, and why. The risk dashboard with sample employees." width="100%"></a>
+<a href="https://cdn.jsdelivr.net/gh/Saket207/nirnaya-ai@main/docs/demo.mp4"><img src="docs/images/banner.webp" alt="Nirnaya AI: see who may leave, and why. The risk dashboard with sample employees." width="100%"></a>
 
 <br><br>
 
@@ -55,9 +55,9 @@ Most companies learn why a person left in the exit interview. By then it is too 
 
 <div align="center">
 
-<a href="https://github.com/Saket207/nirnaya-ai/blob/main/docs/demo.mp4"><img src="docs/images/demo-video.webp" alt="Play the Nirnaya AI demo video" width="85%"></a>
+<a href="https://cdn.jsdelivr.net/gh/Saket207/nirnaya-ai@main/docs/demo.mp4"><img src="docs/images/demo-video.webp" alt="Play the Nirnaya AI demo video" width="85%"></a>
 
-*Click the picture to open the video. It is 1 minute 34 seconds long, with voice and captions.*
+*Click the picture to play the video. It is 1 minute 34 seconds long, with voice and captions. You can also [download it](docs/demo.mp4).*
 
 </div>
 
