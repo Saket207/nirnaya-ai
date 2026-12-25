@@ -28,25 +28,22 @@ import {
 import { useAuth, ROLES } from '../context/AuthContext';
 import { api } from '../api/api';
 
-// High-resolution photography & monochrome assets from Noovotic CDN & platform
+// Photos: StockSnap (CC0, free for any use). Hands: Michelangelo, "The Creation of Adam" (public domain, via Wikimedia Commons).
+// All files are stored in /public/images, so nothing is loaded from another website.
 const ASSETS = {
-    teamReview: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c41c7c42ec1a182b8ddb_two-colleagues-reviewing-a-tablet-by-a-large-windo.webp',
-  meeting: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c3deb309b2314ae7589e_man-presenting-to-colleagues-in-a-bright-meeting-r.webp',
-  portraitWoman: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c3dd8b371d14f8868b08_black-and-white-portrait-of-a-woman-with-wind-blow.webp',
-  portraitMan: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c3ddcabca94c5e665e7a_black-and-white-portrait-of-a-smiling-man-wearing-.webp',
-  portraitExecutive: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c3dd1808a1d01d0fe115_black-and-white-portrait-of-a-young-man.webp',
-  deskWork: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c41c59f40751e40a0ac3_smiling-professional-holding-a-folder-at-his-desk-.webp',
-  
-  // Noovotic 4-step process cards (monochrome geometric series)
-  processObserve: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c444ebf366815a0e72c2_image-beeipbc4gh.webp',
-  processQuantify: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c445a138eb77fd4be165_image-vz86l8e6yb.webp',
-  processExplain: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c4440708bd3746e51c18_image-vnk3ehgfnf.webp',
-  processIntervene: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c445336a25d5ef163f74_image-6pjrjfv3d4.webp',
-  
-  // Noovotic Creation of Adam Hands (Pointing inwards towards center CTA)
-  handLeft: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c469aaee9a947f733e0f_hand-with-the-index-finger-pointing-to-the-right.webp',
-  handRight: 'https://cdn.prod.website-files.com/6af4bf993221c7453b81c713/6af4c469aaee9a947f733e23_hand-with-the-index-finger-pointing-to-the-left.webp'
+  processObserve: '/images/step-observe.webp',
+  processQuantify: '/images/step-quantify.webp',
+  processExplain: '/images/step-explain.webp',
+  processIntervene: '/images/step-intervene.webp',
+  handLeft: '/images/hand-left.webp',
+  handRight: '/images/hand-right.webp',
 };
+
+const PHOTOS = [
+  { src: '/images/team-talk.webp', alt: 'Three colleagues talking over coffee', caption: 'Most people leave a manager, not a company. The score tells you who to talk to first.' },
+  { src: '/images/team-meeting.webp', alt: 'A team taking notes around a table', caption: 'Plans are made by people. Each step quotes the policy that allows it.' },
+  { src: '/images/team-table.webp', alt: 'Laptops and notebooks on a shared work table', caption: 'New joiners get a dated 90-day checklist and a buddy from day one.' },
+];
 
 const Scene = lazy(() => import('../three/Scene'));
 
@@ -397,6 +394,18 @@ const HomePage = () => {
               </p>
             </div>
           </div>
+
+          {/* Photo strip */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {PHOTOS.map((p, i) => (
+              <figure key={p.src} className="group space-y-3">
+                <div className={`overflow-hidden rounded-2xl border border-[#312C29] shadow-[4px_4px_0_0_#312C29] transition-transform duration-300 group-hover:-translate-y-1 ${i === 1 ? 'md:translate-y-6' : ''}`}>
+                  <img src={p.src} alt={p.alt} loading="lazy" className="h-56 w-full object-cover sepia-[.3] saturate-[.8] transition-all duration-500 group-hover:scale-105 group-hover:sepia-0 group-hover:saturate-100" />
+                </div>
+                <figcaption className={`text-xs text-[#5D5753] leading-relaxed ${i === 1 ? 'md:translate-y-6' : ''}`}>{p.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -603,7 +612,7 @@ const HomePage = () => {
                     <img
                       src={step.image}
                       alt={step.title}
-                      className="w-full h-full object-cover filter contrast-[1.05] grayscale group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy" className="w-full h-full object-cover sepia-[.35] saturate-[.7] contrast-[1.05] group-hover:sepia-0 group-hover:saturate-100 group-hover:scale-105 transition-all duration-500"
                     />
                   </div>
 
@@ -713,7 +722,7 @@ const HomePage = () => {
           <img
             src={ASSETS.handLeft}
             alt="Hand reaching from left"
-            className="w-full object-contain filter grayscale contrast-[1.05] drop-shadow-md select-none"
+            loading="lazy" style={{ WebkitMaskImage: 'radial-gradient(ellipse 72% 68% at 50% 50%, #000 52%, transparent 100%)', maskImage: 'radial-gradient(ellipse 72% 68% at 50% 50%, #000 52%, transparent 100%)' }} className="w-full object-contain sepia-[.25] contrast-[1.03] select-none"
           />
         </div>
 
@@ -727,7 +736,7 @@ const HomePage = () => {
           <img
             src={ASSETS.handRight}
             alt="Hand reaching from right"
-            className="w-full object-contain filter grayscale contrast-[1.05] drop-shadow-md select-none"
+            loading="lazy" style={{ WebkitMaskImage: 'radial-gradient(ellipse 72% 68% at 50% 50%, #000 52%, transparent 100%)', maskImage: 'radial-gradient(ellipse 72% 68% at 50% 50%, #000 52%, transparent 100%)' }} className="w-full object-contain sepia-[.25] contrast-[1.03] select-none"
           />
         </div>
 
@@ -830,7 +839,7 @@ const HomePage = () => {
         </div>
 
         <div className="max-w-7xl mx-auto pt-10 mt-10 border-t border-[#DED1C9] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px]">
-          <span>© 2026 Nirnaya.ai. All rights reserved. Team Curious Coders.</span>
+          <span>© 2026 Nirnaya.ai. All rights reserved. Team Curious Coders. Photos: StockSnap (CC0). Hands: Michelangelo, public domain.</span>
           <div className="flex items-center gap-4 text-[#7A736E]">
             <Link to="/policy" className="hover:text-[#312C29]">Governing Handbooks</Link>
             <span>•</span>
