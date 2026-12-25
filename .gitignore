@@ -18,3 +18,6 @@ dist/
 .vscode/
 .idea/
 ml/chroma_db/
+
+# Local model downloads (policy helper)
+.cache/

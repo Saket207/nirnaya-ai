@@ -1,0 +1,189 @@
+{
+  "name": "Nirnaya attrition risk model",
+  "trained_on": "ml/hr_data.csv",
+  "rows": 1470,
+  "base_rate": 0.161,
+  "features": [
+    "tenure_months",
+    "engagement_score",
+    "time_since_promotion_months",
+    "works_overtime",
+    "JobLevel",
+    "WorkLifeBalance",
+    "pay_ratio",
+    "stock_option_level",
+    "environment_satisfaction",
+    "job_involvement",
+    "business_travel",
+    "num_companies_worked",
+    "total_working_years"
+  ],
+  "model": {
+    "n_estimators": 300,
+    "max_depth": 2,
+    "learning_rate": 0.05,
+    "min_child_weight": 5,
+    "monotone_constraints": "(-1,-1,1,1,-1,-1,-1,0,-1,-1,1,1,-1)",
+    "random_state": 42
+  },
+  "bands": {
+    "high_from": 0.4,
+    "medium_from": 0.2
+  },
+  "metrics": {
+    "method": "5-fold stratified cross-validation, repeated 3 times",
+    "roc_auc": 0.822,
+    "roc_auc_spread": 0.002,
+    "brier_score": 0.1,
+    "accuracy_at_50": 0.868,
+    "always_stays_accuracy": 0.839,
+    "high_band": {
+      "precision": 0.61,
+      "recall": 0.397,
+      "share_of_people": 0.105,
+      "share_who_left": 0.61
+    },
+    "medium_band": {
+      "share_of_people": 0.143,
+      "share_who_left": 0.329
+    },
+    "low_band": {
+      "share_of_people": 0.752,
+      "share_who_left": 0.067
+    }
+  },
+  "feature_gain_share": {
+    "works_overtime": 0.173,
+    "JobLevel": 0.154,
+    "stock_option_level": 0.11,
+    "total_working_years": 0.08,
+    "environment_satisfaction": 0.07,
+    "tenure_months": 0.065,
+    "job_involvement": 0.06,
+    "business_travel": 0.059,
+    "engagement_score": 0.058,
+    "num_companies_worked": 0.053,
+    "WorkLifeBalance": 0.046,
+    "pay_ratio": 0.04,
+    "time_since_promotion_months": 0.031
+  },
+  "defaults": {
+    "tenure_months": 60.0,
+    "engagement_score": 3.0,
+    "time_since_promotion_months": 12.0,
+    "works_overtime": 0.0,
+    "JobLevel": 2.0,
+    "WorkLifeBalance": 3.0,
+    "pay_ratio": 1.0,
+    "stock_option_level": 1.0,
+    "environment_satisfaction": 3.0,
+    "job_involvement": 3.0,
+    "business_travel": 1.0,
+    "num_companies_worked": 2.0,
+    "total_working_years": 10.0
+  },
+  "not_used": [
+    "Age",
+    "Gender",
+    "MaritalStatus"
+  ],
+  "fairness": {
+    "Gender": [
+      {
+        "group": "Female",
+        "people": 588,
+        "left": 0.148,
+        "averageScore": 0.167,
+        "flaggedHigh": 0.111,
+        "precisionHigh": 0.569,
+        "recallHigh": 0.425,
+        "rocAuc": 0.825
+      },
+      {
+        "group": "Male",
+        "people": 882,
+        "left": 0.17,
+        "averageScore": 0.154,
+        "flaggedHigh": 0.101,
+        "precisionHigh": 0.64,
+        "recallHigh": 0.38,
+        "rocAuc": 0.829
+      }
+    ],
+    "Age band": [
+      {
+        "group": "Under 30",
+        "people": 326,
+        "left": 0.279,
+        "averageScore": 0.241,
+        "flaggedHigh": 0.212,
+        "precisionHigh": 0.652,
+        "recallHigh": 0.495,
+        "rocAuc": 0.852
+      },
+      {
+        "group": "30-39",
+        "people": 622,
+        "left": 0.143,
+        "averageScore": 0.148,
+        "flaggedHigh": 0.082,
+        "precisionHigh": 0.627,
+        "recallHigh": 0.36,
+        "rocAuc": 0.842
+      },
+      {
+        "group": "40-49",
+        "people": 349,
+        "left": 0.097,
+        "averageScore": 0.123,
+        "flaggedHigh": 0.066,
+        "precisionHigh": 0.435,
+        "recallHigh": 0.294,
+        "rocAuc": 0.743
+      },
+      {
+        "group": "50+",
+        "people": 173,
+        "left": 0.133,
+        "averageScore": 0.12,
+        "flaggedHigh": 0.064,
+        "precisionHigh": 0.636,
+        "recallHigh": 0.304,
+        "rocAuc": 0.718
+      }
+    ],
+    "Marital status": [
+      {
+        "group": "Divorced",
+        "people": 327,
+        "left": 0.101,
+        "averageScore": 0.113,
+        "flaggedHigh": 0.055,
+        "precisionHigh": 0.667,
+        "recallHigh": 0.364,
+        "rocAuc": 0.855
+      },
+      {
+        "group": "Married",
+        "people": 673,
+        "left": 0.125,
+        "averageScore": 0.129,
+        "flaggedHigh": 0.068,
+        "precisionHigh": 0.5,
+        "recallHigh": 0.274,
+        "rocAuc": 0.757
+      },
+      {
+        "group": "Single",
+        "people": 470,
+        "left": 0.255,
+        "averageScore": 0.235,
+        "flaggedHigh": 0.191,
+        "precisionHigh": 0.656,
+        "recallHigh": 0.492,
+        "rocAuc": 0.837
+      }
+    ]
+  },
+  "trained": "2026-12-25"
+}

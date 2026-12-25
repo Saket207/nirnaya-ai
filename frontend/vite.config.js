@@ -9,12 +9,11 @@ export default defineConfig({
     host: true,
   },
   build: {
+    chunkSizeWarningLimit: 900, // the 3D scene (three.js) is one lazy chunk, loaded only on the home page
     rollupOptions: {
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
-          charts: ['recharts'],
-          icons: ['lucide-react'],
         },
       },
     },

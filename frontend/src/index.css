@@ -3,33 +3,50 @@
 @tailwind utilities;
 
 @layer base {
+  :root { color-scheme: dark; }
+  html { scroll-behavior: smooth; }
   body {
-    @apply bg-[#FBF4EF] text-[#312C29] antialiased selection:bg-[#D9684C] selection:text-white;
-    font-family: 'Geist', 'Inter', system-ui, -apple-system, sans-serif;
+    @apply bg-night text-bone font-sans antialiased;
+    font-size: 15px;
+    font-optical-sizing: auto;
   }
+  ::selection { background: #B9A5F5; color: #0E0B16; }
+  h1, h2, h3 { @apply font-display; letter-spacing: -0.02em; }
+  :focus-visible { outline: 2px solid #9FE3C9; outline-offset: 3px; border-radius: 6px; }
+  input, select, textarea { color-scheme: dark; }
+}
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'DM Sans', system-ui, sans-serif;
-    letter-spacing: -0.025em;
-    color: #312C29;
+@layer components {
+  /* Film grain: a quiet retro texture over the whole page. */
+  .grain::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+  .label { @apply font-mono text-[11px] uppercase tracking-[0.14em] text-haze; }
+  .card { @apply rounded-2xl border border-plum-3 bg-plum; }
+  .card-raised { @apply rounded-2xl border-2 border-ink bg-plum-2 shadow-print; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-ink px-5 py-2.5 font-display text-[12px] font-medium uppercase tracking-wider transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-lilac text-ink shadow-print hover:bg-lilac-soft; }
+  .btn-mint { @apply btn bg-mint text-ink shadow-print hover:brightness-105; }
+  .btn-ghost { @apply btn border-plum-3 bg-transparent text-bone shadow-none hover:border-lilac hover:text-lilac; }
+  .field { @apply w-full rounded-xl border border-plum-3 bg-night px-3.5 py-2.5 text-[14px] text-bone placeholder:text-haze/60 outline-none transition-colors focus:border-lilac; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-plum-3 px-2.5 py-1 font-mono text-[11px] text-haze; }
+  .num { @apply font-mono tabular-nums; }
 }
 
-/* Custom scrollbar for chat and tables */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #3D2F68; border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #DED1C9;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #B8A89C;
+/* One-page employee report: plain black on white when printed or saved as PDF. */
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff !important; color: #111 !important; }
+  .grain::after, .no-print { display: none !important; }
+  .print-page { background: #fff !important; color: #111 !important; }
+  .print-page * { color: #111 !important; border-color: #bbb !important; box-shadow: none !important; }
 }

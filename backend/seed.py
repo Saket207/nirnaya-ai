@@ -5,16 +5,60 @@ import os
 # Add project root to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from backend.database.db import SessionLocal, engine, Base
-from backend.database.models import Employee
-from backend.models.risk_model import get_risk_prediction
+from backend.database.db import SessionLocal, engine, Base, add_missing_columns
+from datetime import date, datetime, timedelta, timezone
+
+from backend.auth import ensure_demo_accounts
+from backend.database.models import (CheckIn, Employee, OnboardingTask, OpenRole, PulseResponse, RetentionAction,
+                                     RiskSnapshot)
+from backend.models.risk_model import get_risk_prediction, score_many
+from backend.genai.mitigation import recommended_action_text
+
+# The 7 newer work facts for each sample person (all sample data):
+# pay_ratio, stock_option_level, environment_satisfaction, job_involvement,
+# business_travel (0 none, 1 some, 2 frequent), num_companies_worked, total_working_years
+EXTRA_FACTS = {
+    "emp-eng-001": (0.88, 0, 2, 2, 1, 3, 6),
+    "emp-eng-002": (0.92, 0, 2, 3, 1, 1, 3),
+    "emp-eng-003": (1.12, 2, 4, 3, 1, 2, 9),
+    "emp-eng-004": (0.80, 0, 1, 2, 1, 4, 3),
+    "emp-eng-005": (0.85, 0, 2, 2, 2, 5, 2),
+    "emp-sales-001": (0.86, 0, 1, 2, 2, 4, 8),
+    "emp-sales-002": (1.00, 1, 3, 3, 2, 1, 2),
+    "emp-sales-003": (1.20, 2, 4, 4, 1, 2, 12),
+    "emp-sales-004": (0.95, 1, 2, 3, 2, 2, 5),
+    "emp-prod-001": (0.90, 0, 2, 2, 1, 3, 9),
+    "emp-prod-002": (0.93, 1, 3, 2, 1, 2, 4),
+    "emp-prod-003": (1.10, 1, 4, 3, 0, 1, 10),
+    "emp-data-001": (0.87, 0, 2, 2, 1, 5, 10),
+    "emp-data-002": (0.97, 1, 3, 3, 1, 1, 4),
+    "emp-data-003": (1.05, 1, 4, 3, 0, 1, 5),
+    "emp-cs-001": (1.08, 2, 3, 4, 0, 2, 13),
+    "emp-cs-002": (0.84, 0, 1, 2, 1, 3, 5),
+    "emp-cs-003": (1.00, 1, 3, 3, 0, 0, 2),
+    "emp-fin-001": (1.15, 1, 4, 3, 1, 1, 11),
+    "emp-fin-002": (0.89, 0, 2, 2, 1, 2, 3),
+    "emp-sec-001": (1.18, 2, 4, 4, 1, 2, 14),
+    "emp-sec-002": (0.82, 0, 1, 2, 2, 4, 3),
+    "emp-des-001": (1.06, 1, 4, 4, 0, 1, 8),
+    "emp-des-002": (0.94, 0, 2, 3, 1, 2, 5),
+    "emp-hr-001": (1.04, 1, 3, 3, 0, 1, 9),
+    "emp-hr-002": (0.83, 0, 1, 2, 1, 3, 3),
+    "emp-mkt-001": (0.96, 1, 3, 2, 1, 2, 4),
+    "emp-mkt-002": (1.09, 1, 4, 3, 0, 1, 7),
+}
+EXTRA_KEYS = ["pay_ratio", "stock_option_level", "environment_satisfaction", "job_involvement",
+              "business_travel", "num_companies_worked", "total_working_years"]
+
 
 def seed_database():
     Base.metadata.create_all(bind=engine)
+    add_missing_columns(engine)
     db = SessionLocal()
 
-    # Clear existing employees for clean seed
-    db.query(Employee).delete()
+    # Clear the sample data (employees and everything attached to them) for a clean seed.
+    for model in (RiskSnapshot, RetentionAction, CheckIn, PulseResponse, OnboardingTask, OpenRole, Employee):
+        db.query(model).delete()
     db.commit()
 
     demo_employees = [
@@ -439,7 +483,8 @@ def seed_database():
             "time_since_promotion_months": emp_data["time_since_promotion_months"],
             "overtime_hours": emp_data["overtime_hours"],
             "JobLevel": emp_data["JobLevel"],
-            "WorkLifeBalance": emp_data["WorkLifeBalance"]
+            "WorkLifeBalance": emp_data["WorkLifeBalance"],
+            **dict(zip(EXTRA_KEYS, EXTRA_FACTS[emp_data["id"]])),
         }
 
         # Predict ML risk score & explainability
@@ -457,19 +502,108 @@ def seed_database():
             JobLevel=emp_data["JobLevel"],
             WorkLifeBalance=emp_data["WorkLifeBalance"],
             skills=emp_data["skills"],
+            **{k: feature_dict[k] for k in EXTRA_KEYS},
             riskScore=prediction["riskScore"],
             riskLevel=prediction["riskLevel"],
             summary=prediction["summary"],
             reasons=prediction["reasons"],
             protectiveFactors=prediction["protectiveFactors"],
-            recommendedAction=emp_data["recommendedAction"]
+            recommendedAction=recommended_action_text({**feature_dict, "name": emp_data["name"]})
         )
         db.add(emp)
         count += 1
 
     db.commit()
-    print(f"Successfully seeded database with {count} realistic demo employees across 10 specialized departments.")
+    add_sample_activity(db)
+    ensure_demo_accounts(db)
+    print(f"Seeded {count} sample employees across 10 departments, with sample history, pulse answers, open roles and actions.")
     db.close()
+
+
+def _utc_now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+OPEN_ROLES = [
+    ("Platform Engineer", "Engineering", 2, ["Kubernetes", "Docker", "AWS", "Terraform", "Go"], "Run and improve the internal platform."),
+    ("Senior Backend Engineer", "Engineering", 3, ["Python", "PostgreSQL", "FastAPI", "Redis", "System Design"], "Own core APIs."),
+    ("ML Engineer", "Data & AI", 2, ["Python", "PyTorch", "Docker", "MLOps", "SQL"], "Ship models to production."),
+    ("Product Analyst", "Product", 2, ["SQL", "Mixpanel", "A/B Testing", "Data Analytics"], "Measure what users do."),
+    ("Security Analyst", "Cybersecurity & IT", 2, ["SIEM", "Splunk", "Cloud Security", "Threat Modeling"], "Watch and respond to alerts."),
+    ("Account Manager", "Customer Success", 2, ["CRM", "Customer Retention", "Renewals", "Zendesk"], "Grow existing accounts."),
+    ("UX Researcher", "Design & UX", 2, ["User Research", "Usability Testing", "Prototyping", "User Personas"], "Run research for product teams."),
+]
+
+
+def add_sample_activity(db):
+    """Sample history, pulse answers, open roles, tracked actions and one new joiner. All marked as sample."""
+    from backend.genai.mitigation import build_plan
+    from backend.routes.risk_routes import facts_of
+    from backend.routes.workplace_routes import suggest_buddy
+    from backend.genai.onboarding import generate_skill_analysis_and_roadmap
+
+    now = _utc_now()
+    people = db.query(Employee).all()
+    # 1. Score history: the same model, run on how each person's facts looked earlier (sample).
+    for e in people:
+        f = facts_of(e)
+        worse = e.riskLevel != "Low"
+        earlier = []
+        for days in (150, 105, 60, 25):
+            k = days / 150 if worse else days / 600
+            g = dict(f)
+            g["overtime_hours"] = round((f["overtime_hours"] or 0) * (1 - 0.7 * k), 1)
+            g["engagement_score"] = min(4.0, (f["engagement_score"] or 3) + 1.2 * k)
+            g["WorkLifeBalance"] = min(4, int(round((f["WorkLifeBalance"] or 3) + 1.4 * k)))
+            g["time_since_promotion_months"] = max(0, int((f["time_since_promotion_months"] or 0) - days / 30))
+            g["tenure_months"] = max(0, int((f["tenure_months"] or 0) - days / 30))
+            earlier.append((days, g))
+        for (days, g), p in zip(earlier, score_many([g for _, g in earlier])):
+            if days / 30 > (e.tenure_months or 0):
+                continue  # they didn't work here yet
+            level = "High" if p >= 0.4 else "Medium" if p >= 0.2 else "Low"
+            db.add(RiskSnapshot(employee_id=e.id, at=now - timedelta(days=days), score=round(p, 3), level=level,
+                                reason="", source="sample"))
+        db.add(RiskSnapshot(employee_id=e.id, at=now, score=e.riskScore, level=e.riskLevel,
+                            reason=(e.reasons or [""])[0] if e.riskLevel != "Low" else "", source="created"))
+    # 2. Pulse answers that match each person's stored feelings facts (sample).
+    for i, e in enumerate(people):
+        if i % 5 == 4:
+            continue  # not everyone answers
+        db.add(PulseResponse(employee_id=e.id, at=now - timedelta(days=12 + i % 9), sample=True,
+                             engagement=max(1, min(4, int(round(e.engagement_score or 3)))),
+                             work_life_balance=int(e.WorkLifeBalance or 3), environment=int(e.environment_satisfaction or 3),
+                             involvement=int(e.job_involvement or 3)))
+    # 3. Open internal roles (sample).
+    for title, dept, level, skills, desc in OPEN_ROLES:
+        db.add(OpenRole(title=title, department=dept, level=level, skills=skills, description=desc))
+    # 4. Tracked retention steps for the three highest-risk people (sample).
+    for e in sorted(people, key=lambda p: -(p.riskScore or 0))[:3]:
+        step = build_plan(facts_of(e))["actions"][0]
+        db.add(RetentionAction(employee_id=e.id, action_key=step["id"], title=step["title"], owner=step["owner"],
+                               due_on=date.today() + timedelta(days=step["dueInDays"] - 10), risk_before=e.riskScore,
+                               risk_expected=step["riskAfter"], policy_code=(step.get("policy") or {}).get("policyCode"),
+                               created_by="Aditi Sharma (sample)", note="Talked in 1:1, agreed to start next sprint."))
+        db.add(CheckIn(employee_id=e.id, at=now - timedelta(days=6), author="Aditi Sharma (sample)", mood=2,
+                       note="Sample note: feels stretched by the release; open to moving some work."))
+    # 5. The newest joiner gets a dated checklist and a buddy (sample).
+    new = min(people, key=lambda p: p.tenure_months or 0)
+    start = date.today() - timedelta(days=int((new.tenure_months or 0) * 30))
+    plan = generate_skill_analysis_and_roadmap({"name": new.name, "role": new.role, "department": new.department,
+                                                "skills": [{"name": s} for s in new.skills or []]})
+    pos = 0
+    for phase in plan["roadmap"]:
+        for item in phase["items"]:
+            due = start + timedelta(days=item["day"])
+            done = due < date.today() - timedelta(days=5)
+            db.add(OnboardingTask(employee_id=new.id, phase=phase["phase"], title=item["title"],
+                                  policy_code=(item.get("policy") or {}).get("policyCode"), due_on=due, done=done,
+                                  done_at=datetime.combine(due, datetime.min.time()) if done else None, position=pos))
+            pos += 1
+    buddy = suggest_buddy(db, new)
+    new.profile_details = {**(new.profile_details or {}), "onboarding": {
+        "start_date": start.isoformat(), "buddy": {"id": buddy.id, "name": buddy.name, "role": buddy.role} if buddy else None}}
+    db.commit()
 
 if __name__ == "__main__":
     seed_database()

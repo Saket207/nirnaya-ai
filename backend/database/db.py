@@ -33,3 +33,20 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def add_missing_columns(engine):
+    """Adds new columns to older tables, so nobody has to delete their data (works on SQLite and Postgres)."""
+    from sqlalchemy import inspect, text
+    import backend.database.models  # noqa: F401  (registers every table)
+    insp = inspect(engine)
+    existing = set(insp.get_table_names())
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if table.name not in existing:
+                continue  # create_all makes it whole
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name not in have:
+                    kind = col.type.compile(dialect=engine.dialect)
+                    conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN "{col.name}" {kind}'))

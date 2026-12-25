@@ -1,47 +1,41 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#fdf8f5',
-          100: '#fbf4ef',
-          200: '#f5e9df',
-          300: '#fdeae5',
-          400: '#e89580',
-          500: '#d9684c', // Primary Noovotic terracotta
-          600: '#b2553e', // Deep Noovotic rust
-          700: '#8c402e',
-          800: '#59271b',
-          900: '#312c29', // Deep espresso
-          950: '#1c1816',
-        },
-        noovotic: {
-          linen: '#FBF4EF',
-          oatmeal: '#F5F0EC',
-          espresso: '#312C29',
-          stone: '#5D5753',
-          muted: '#7A736E',
-          border: '#DED1C9',
-          terracotta: '#D9684C',
-          rust: '#B2553E',
-          tint: '#FDEAE5',
-          card: '#FFFFFF',
-        },
-        risk: {
-          low: '#2e7d32', // refined forest green
-          medium: '#d9684c', // terracotta amber
-          high: '#c62828', // rich crimson
-        }
+        ink: '#0E0B16', // objects, hard shadows
+        night: '#1A1230', // page
+        plum: { DEFAULT: '#241A40', 2: '#2F2352', 3: '#3D2F68' }, // surfaces, raised, lines
+        lilac: { DEFAULT: '#B9A5F5', soft: '#D9CEFB', deep: '#8F78E6' },
+        mint: { DEFAULT: '#9FE3C9', deep: '#5FBF9C' },
+        bone: '#F3EEE4', // text and 3D letters
+        haze: '#A99FC8', // secondary text
+        amber: '#F2B45C',
+        coral: '#F0786A',
       },
       fontFamily: {
-        sans: ['Geist', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        heading: ['DM Sans', 'system-ui', 'sans-serif'],
-      }
+        display: ['Unbounded', 'system-ui', 'sans-serif'],
+        sans: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
+        mono: ['"Space Mono"', 'ui-monospace', 'monospace'],
+      },
+      boxShadow: {
+        print: '4px 4px 0 0 #0E0B16',
+        'print-sm': '2px 2px 0 0 #0E0B16',
+        'print-lilac': '4px 4px 0 0 #8F78E6',
+      },
+      keyframes: {
+        grid: { '0%': { transform: 'translateY(-50%)' }, '100%': { transform: 'translateY(0)' } },
+        rise: { '0%': { opacity: 0, transform: 'translateY(14px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+        blink: { '0%,92%,100%': { transform: 'scaleY(1)' }, '95%': { transform: 'scaleY(0.1)' } },
+        float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } },
+      },
+      animation: {
+        grid: 'grid 18s linear infinite',
+        rise: 'rise .5s cubic-bezier(.2,.8,.2,1) both',
+        blink: 'blink 5s infinite',
+        float: 'float 4s ease-in-out infinite',
+      },
     },
   },
   plugins: [],

@@ -2,18 +2,6 @@ import os
 import re
 import json
 from typing import Dict, Any, List, Optional
-from dotenv import load_dotenv
-
-load_dotenv()
-
-# Check for LLM client availability
-try:
-    from groq import Groq
-    groq_api_key = os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY")
-    groq_client = Groq(api_key=groq_api_key) if groq_api_key else None
-except Exception:
-    groq_client = None
-
 # ── Domain Skills & Department Taxonomies ──────────────────────────────────────
 SKILL_TAXONOMY = {
     "Languages & Frameworks": [
@@ -37,7 +25,16 @@ SKILL_TAXONOMY = {
     "Business & HR": [
         "Talent Acquisition", "Technical Recruiting", "HRBP", "Employee Relations",
         "Compensation & Benefits", "B2B Sales", "Enterprise Sales", "CRM", "Salesforce",
-        "Content Marketing", "SEO", "Growth Marketing"
+        "Content Marketing", "SEO", "Growth Marketing", "Google Analytics", "HubSpot", "Workday", "Payroll"
+    ],
+    "Office & Analytics": [
+        "Excel", "Power BI", "Tableau", "Tally", "QuickBooks", "Zendesk", "Intercom", "Git", "REST APIs", "GraphQL"
+    ],
+    "Security": [
+        "Network Security", "SIEM", "Splunk", "Penetration Testing", "ISO 27001", "Firewalls", "IAM"
+    ],
+    "Testing": [
+        "Pytest", "Jest", "Selenium", "Cypress", "Unit Testing"
     ],
     "Core Non-Technical": [
         "System Architecture", "Technical Leadership", "Cross-Functional Collaboration",
@@ -45,12 +42,19 @@ SKILL_TAXONOMY = {
     ]
 }
 
+# Order matters: the first match wins, so narrow teams come before broad ones
+# ("data engineer" is Data & AI, not Engineering). Names match the sample company.
 DEPARTMENT_MAP = {
+    "Data & AI": ["data scientist", "data engineer", "data analyst", "machine learning", "ml engineer", "ai engineer", "analytics"],
+    "Cybersecurity & IT": ["security", "cybersecurity", "soc analyst", "it support", "system administrator", "sysadmin", "network engineer"],
+    "Design & UX": ["designer", "ui/ux", "ux", "ui", "design"],
+    "Product": ["product manager", "product owner", "product analyst"],
     "Engineering": ["developer", "engineer", "devops", "architect", "programmer", "qa", "sre", "frontend", "backend", "full stack", "cloud"],
-    "Product": ["product manager", "product owner", "designer", "ui/ux", "ux", "ui", "product analyst"],
-    "Sales": ["sales", "account executive", "bdr", "sdr", "account manager", "business development"],
+    "Customer Success": ["customer success", "support specialist", "customer support", "account manager"],
+    "Sales": ["sales", "account executive", "bdr", "sdr", "business development"],
     "Human Resources": ["hr", "human resources", "recruiter", "talent", "hrbp", "people operations", "people ops"],
-    "Marketing": ["marketing", "growth", "seo", "content", "copywriter", "brand"]
+    "Finance & Operations": ["finance", "accountant", "controller", "operations", "payroll"],
+    "Marketing": ["marketing", "growth", "seo", "content", "copywriter", "brand"],
 }
 
 # ── Text Extraction Helpers for Resumes ───────────────────────────────────────
@@ -83,284 +87,318 @@ def extract_text_from_file_bytes(file_bytes: bytes, filename: str) -> str:
 
 
 # ── Intelligent Resume / Profile Parser ───────────────────────────────────────
+# Skill names that are also everyday words ("I go", "rust", "express delivery") must match exactly, capitals included.
+CASE_SENSITIVE_SKILLS = {"Go", "Rust", "Express", "Rails", "Agile", "Analytics", "Helm", "Tally", "IAM", "Git"}
+
+CITIES = ["Bengaluru", "Bangalore", "Mumbai", "Delhi", "New Delhi", "Gurugram", "Gurgaon", "Noida", "Hyderabad",
+          "Chennai", "Pune", "Kolkata", "Ahmedabad", "Jaipur", "Kochi", "Indore", "Chandigarh", "Coimbatore",
+          "Mysuru", "Remote", "London", "Singapore", "Dubai", "New York", "San Francisco", "Berlin", "Toronto"]
+DEGREES = [
+    (r"\b(?:Ph\.?\s?D|Doctorate)\b", "PhD"),
+    (r"\bM\.?\s?Tech\b", "M.Tech"), (r"\bMBA\b", "MBA"), (r"\bM\.?\s?Sc\b", "M.Sc"), (r"\bM\.E\.", "M.E."), (r"\bMCA\b", "MCA"),
+    (r"\bMaster(?:'s)?\s+(?:of|in)\s+[A-Z][A-Za-z ]+", None),
+    (r"\bB\.?\s?Tech\b", "B.Tech"), (r"\bB\.E\.|\bBE\b(?=\s+(?:in|\())", "B.E."), (r"\bB\.?\s?Sc\b", "B.Sc"),
+    (r"\bBCA\b", "BCA"), (r"\bB\.?\s?Com\b", "B.Com"), (r"\bBBA\b", "BBA"),
+    (r"\bBachelor(?:'s)?\s+(?:of|in)\s+[A-Z][A-Za-z ]+", None),
+]
+CERT_ISSUERS = {"AWS Certified": "Amazon Web Services", "GCP Certified": "Google Cloud", "Google Cloud Certified": "Google Cloud",
+                "CKA": "Cloud Native Computing Foundation", "CKAD": "Cloud Native Computing Foundation", "PMP": "PMI",
+                "Scrum Master": "Scrum Alliance", "Terraform Associate": "HashiCorp", "Azure Solutions": "Microsoft"}
+INSTITUTION_HINT = r"(?:University|Institute|College|School|IIT|IIM|IISc|NIT|IIIT|VIT|BITS|Academy)"
+
+
+def _years_of_experience(text: str):
+    nums = [float(m) for m in re.findall(r"(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b", text, re.I)]
+    return max(nums) if nums else None
+
+
+def _find_year(text: str):
+    m = re.findall(r"\b(19[89]\d|20[0-4]\d)\b", text)
+    return m[-1] if m else ""
+
+
 def parse_resume_or_profile_text(raw_text: str, current_profile: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    profile = current_profile.copy() if current_profile else {
-        "name": "",
-        "email": "",
-        "phone": "",
-        "location": "Bengaluru, India",
-        "role": "",
-        "department": "",
-        "work_model": "Hybrid (3 days office, 2 days remote)",
-        "JobLevel": 1,
-        "skills": [],
-        "education": [],
-        "experience": [],
-        "certifications": [],
-        "projects": [],
-        "responsibilities": [],
-        "career_goals": {
-            "short_term": "",
-            "long_term": "",
-            "learning_preferences": ["Hands-on Architecture Projects", "Cloud Certifications"]
-        }
+    """Reads a resume or a chat message and fills in the profile.
+
+    Rule: every value comes from the text. If the text doesn't say it, the
+    field stays empty, so HR can see what is missing instead of trusting a guess.
+    """
+    profile = json.loads(json.dumps(current_profile)) if current_profile else {
+        "name": "", "email": "", "phone": "", "location": "", "role": "", "department": "",
+        "work_model": "", "JobLevel": 1, "total_years": None, "skills": [], "education": [], "experience": [],
+        "certifications": [], "projects": [], "responsibilities": [],
+        "career_goals": {"short_term": "", "long_term": "", "learning_preferences": []},
     }
+    for key, empty in (("skills", []), ("education", []), ("experience", []), ("certifications", []), ("projects", []), ("responsibilities", [])):
+        profile.setdefault(key, empty)
+    text = raw_text or ""
+    lower_text = text.lower()
+    lines = [l.strip() for l in text.split("\n") if l.strip()]
+    chunks = [c.strip() for l in lines for c in re.split(r"(?<=[a-z0-9)])\.\s+(?=[A-Z0-9+])", l) if c.strip()]
 
-    # Extract Contact Details
-    # Email
-    email_match = re.search(r"[\w\.-]+@[\w\.-]+\.\w+", raw_text)
-    if email_match and not profile.get("email"):
-        profile["email"] = email_match.group(0).strip()
+    email = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", text)
+    if email and not profile.get("email"):
+        profile["email"] = email.group(0).strip(".")
+    phone = re.search(r"(?<![\d\w])(?:\+?\d{1,3}[ -]?)?(?:\d[ -]?){9,11}\d(?![\d])", text)
+    if phone and not profile.get("phone"):
+        profile["phone"] = re.sub(r"\s+", " ", phone.group(0)).strip()
 
-    # Phone
-    phone_match = re.search(r"(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}", raw_text)
-    if phone_match and not profile.get("phone"):
-        profile["phone"] = phone_match.group(0).strip()
+    if not profile.get("name"):
+        said = re.search(r"\b(?i:i am|i'm|my name is|this is|name\s*:)\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})", text)
+        not_names = {"joining", "working", "looking", "applying", "interested", "new", "here", "from", "currently",
+                     "a", "an", "the", "excited", "happy", "glad", "based", "part", "going", "ready", "also"}
+        if said and said.group(1).split()[0].lower() not in not_names:
+            profile["name"] = said.group(1).strip()
+        else:
+            heads = lines[:4] + [re.split(r"\s*[,|•·–-]\s*", lines[0])[0]] if lines else []
+            for line in heads:
+                words = line.split()
+                if 2 <= len(words) <= 4 and all(w[:1].isupper() and w.replace(".", "").isalpha() for w in words) \
+                        and not any(k in line.lower() for k in ["resume", "curriculum", "engineer", "developer", "manager", "designer", "analyst", "skills", "experience"]):
+                    profile["name"] = line
+                    break
 
-    # Name extraction
-    lines = [l.strip() for l in raw_text.split("\n") if l.strip()]
-    if not profile.get("name") and lines:
-        for line in lines[:5]:
-            clean_line = re.sub(r"^(resume|curriculum vitae|cv|name:?|i am|i'm)\s*", "", line, flags=re.I).strip()
-            # If line is 2 to 4 capitalized words and doesn't contain email or digits
-            words = clean_line.split()
-            if 1 <= len(words) <= 4 and all(w.isalpha() for w in words) and not any(k in clean_line.lower() for k in ["curriculum", "vitae", "resume", "engineer", "developer", "experience", "skills"]):
-                profile["name"] = clean_line
-                break
+    if not profile.get("location"):
+        # The first city named wins, but not one inside a college name ("IIM Bangalore").
+        hits = []
+        for city in CITIES:
+            for m in re.finditer(r"\b" + re.escape(city.lower()) + r"\b", lower_text):
+                before = text[max(0, m.start() - 14):m.start()]
+                if not re.search(INSTITUTION_HINT + r"[\s,]*$", before):
+                    hits.append((m.start(), city))
+        if hits:
+            city = min(hits)[1]
+            profile["location"] = "Bengaluru" if city == "Bangalore" else city
 
-    # Role extraction
-    lower_text = raw_text.lower()
     if not profile.get("role"):
         common_roles = [
             "Senior Software Engineer", "Software Engineer", "Lead Frontend Engineer", "Frontend Engineer",
             "Senior Backend Engineer", "Backend Engineer", "Full Stack Developer", "Lead DevOps Engineer",
-            "DevOps Engineer", "Data Engineer", "Machine Learning Engineer", "UI/UX Designer",
-            "Senior Product Manager", "Product Manager", "Product Analyst", "Enterprise Account Executive",
-            "Account Executive", "HR Business Partner", "Talent Acquisition Specialist", "Growth Marketing Lead"
+            "DevOps Engineer", "Data Scientist", "Data Engineer", "Data Analyst", "Machine Learning Engineer", "UI/UX Designer",
+            "Product Designer", "Senior Product Manager", "Product Manager", "Product Analyst", "Enterprise Account Executive",
+            "Account Executive", "HR Business Partner", "Talent Acquisition Specialist", "Recruiter", "Growth Marketing Lead",
+            "Marketing Manager", "QA Engineer", "Site Reliability Engineer",
         ]
         for role in common_roles:
-            if role.lower() in lower_text:
+            if re.search(r"\b" + re.escape(role.lower()) + r"\b", lower_text):
                 profile["role"] = role
                 break
+        if not profile.get("role"):
+            said = re.search(r"\b(?:as an?|work as|working as|role\s*:)\s+((?:[a-z/+-]+\s){0,3}(?:developer|engineer|designer|analyst|manager|scientist|consultant|specialist|architect|recruiter|lead))\b", lower_text)
+            if said:
+                profile["role"] = " ".join(w if w in {"ui/ux", "qa"} else w.capitalize() for w in said.group(1).split()).replace("Ui/ux", "UI/UX")
 
-    # Inferred Department
     if not profile.get("department"):
-        target_role = profile.get("role", "").lower()
-        dept_assigned = False
+        target = (profile.get("role") or "").lower()
         for dept, keywords in DEPARTMENT_MAP.items():
-            if any(k in target_role for k in keywords) or any(k in lower_text for k in keywords[:2]):
+            if any(re.search(r"\b" + re.escape(k) + r"\b", target) for k in keywords):
                 profile["department"] = dept
-                dept_assigned = True
                 break
-        if not dept_assigned:
-            profile["department"] = "Engineering"
 
-    # Infer JobLevel based on years or seniority keywords
-    if any(k in lower_text for k in ["lead", "principal", "director", "staff", "architect"]):
+    years = _years_of_experience(text)
+    if years is not None:
+        profile["total_years"] = years
+    known_years = profile.get("total_years")
+    if re.search(r"\b(?:principal|director|staff engineer|head of|lead)\b", lower_text) or (known_years or 0) >= 8:
         profile["JobLevel"] = 3
-    elif any(k in lower_text for k in ["senior", "sr.", "sr ", "4+ years", "5+ years", "6+ years"]):
+    elif re.search(r"\b(?:senior|sr\.?)\b", lower_text) or (known_years or 0) >= 4:
         profile["JobLevel"] = 2
-    else:
+    elif known_years is not None or "JobLevel" not in profile:
         profile["JobLevel"] = 1
 
-    # Extract Skills with proficiency classification
-    existing_skill_names = {s["name"].lower() if isinstance(s, dict) else s.lower() for s in profile.get("skills", [])}
-    extracted_skills_list = []
-
+    existing = {(s["name"] if isinstance(s, dict) else s).lower() for s in profile.get("skills", [])}
+    found = []
     for category, skills in SKILL_TAXONOMY.items():
         for skill in skills:
-            pattern = r"\b" + re.escape(skill.lower()) + r"\b"
-            if re.search(pattern, lower_text) and skill.lower() not in existing_skill_names:
-                # Estimate proficiency & years based on role level
-                years = 3 if profile["JobLevel"] == 3 else (2 if profile["JobLevel"] == 2 else 1)
-                level = "Advanced" if profile["JobLevel"] >= 2 else "Intermediate"
+            if skill.lower() in existing:
+                continue
+            ambiguous = skill in CASE_SENSITIVE_SKILLS
+            hay, needle = (text, skill) if ambiguous else (lower_text, skill.lower())
+            if re.search(r"(?<![\w.])" + re.escape(needle) + r"(?![\w])", hay):
+                if known_years is None:
+                    level = "Not stated"
+                else:
+                    level = "Advanced" if known_years >= 5 else ("Intermediate" if known_years >= 2 else "Beginner")
+                found.append({"name": skill, "category": category, "proficiency": level,
+                              "years": known_years, "is_primary": len(found) < 5})
+                existing.add(skill.lower())
+    profile["skills"].extend(found)
 
-                extracted_skills_list.append({
-                    "name": skill,
-                    "category": category,
-                    "proficiency": level,
-                    "years": years,
-                    "is_primary": True if len(extracted_skills_list) < 5 else False
-                })
-                existing_skill_names.add(skill.lower())
+    for pattern, label in DEGREES:
+        for m in re.finditer(pattern, text):
+            degree = label or m.group(0).strip()
+            if any(e.get("degree") == degree for e in profile["education"]):
+                continue
+            line = next((l for l in chunks if m.group(0) in l), m.group(0))
+            inst = re.search(r"\b(?:from|at)\s+((?:[A-Z][\w.&'-]*\s?){1,6})", line)
+            if not inst:
+                inst = re.search(r"((?:[A-Z][\w.&'-]*\s){0,4}" + INSTITUTION_HINT + r"(?:\s(?:of\s)?[A-Z][\w.&'-]*){0,4})", line)
+            profile["education"].append({"degree": degree, "institution": inst.group(1).strip(" ,.") if inst else "",
+                                         "year": _find_year(line)})
+            break
 
-    if extracted_skills_list:
-        profile["skills"].extend(extracted_skills_list)
+    for cert, issuer in CERT_ISSUERS.items():
+        if re.search(r"\b" + re.escape(cert.lower()) + r"\b", lower_text) and not any(c.get("name") == cert for c in profile["certifications"]):
+            line = next((l for l in chunks if cert.lower() in l.lower()), "")
+            full = re.search(re.escape(cert) + r"(?:\s+(?:[A-Z][\w-]*|-))*", line, re.I)
+            name = full.group(0).strip(" -") if full else cert
+            profile["certifications"].append({"name": name, "issuer": issuer, "year": _find_year(line), "credId": ""})
 
-    # Extract Education
-    degree_patterns = [
-        r"(Bachelor(?:\'s)?\s+(?:of\s+[A-Za-z\s]+|in\s+[A-Za-z\s]+|Technology|Science|Engineering)|B\.?Tech|B\.?E\.?|B\.?S\.?)",
-        r"(Master(?:\'s)?\s+(?:of\s+[A-Za-z\s]+|in\s+[A-Za-z\s]+|Technology|Science|Engineering)|M\.?Tech|M\.?E\.?|M\.?S\.?|MBA)",
-        r"(Ph\.?D|Doctorate)"
-    ]
-    for pattern in degree_patterns:
-        match = re.search(pattern, raw_text, re.IGNORECASE)
-        if match and not any(e.get("degree") == match.group(0).strip() for e in profile.get("education", [])):
-            profile.setdefault("education", []).append({
-                "degree": match.group(0).strip(),
-                "institution": "Recognized Institute / University",
-                "year": "2023"
-            })
+    for line in chunks:
+        for m in re.finditer(r"\b(?:at|@)\s+([A-Z][\w&-]*(?:\.[A-Za-z]+)?(?:\s[A-Z][\w&-]*){0,3})", line):
+            company = m.group(1).strip(" ,.")
+            if re.search(INSTITUTION_HINT, company) or any(e.get("company") == company for e in profile["experience"]):
+                continue
+            title = next((r for r in [profile.get("role")] if r and r.lower() in line.lower()), "")
+            # Dates count only when they sit right after this company name.
+            span = re.match(r"[\s,(]*((?:19|20)\d{2}\s*(?:-|–|to)\s*(?:(?:19|20)\d{2}|present|now))", line[m.end():], re.I)
+            profile["experience"].append({"company": company, "role": title, "duration": span.group(1) if span else "", "description": line})
 
-    # Extract Certifications
-    cert_keywords = ["AWS Certified", "GCP Certified", "CKA", "CKAD", "PMP", "Scrum Master", "Terraform Associate", "Azure Solutions"]
-    for cert in cert_keywords:
-        if cert.lower() in lower_text and not any(c.get("name") == cert for c in profile.get("certifications", [])):
-            profile.setdefault("certifications", []).append({
-                "name": cert,
-                "issuer": "Industry Provider",
-                "year": "2024"
-            })
-
-    # Extract Notable Projects if mentioned
-    project_matches = re.findall(r"(?:Project|Initiative):\s*([^\n\.]+)", raw_text, re.IGNORECASE)
-    for p in project_matches[:3]:
-        clean_p = p.strip()
-        if clean_p and not any(proj.get("title") == clean_p for proj in profile.get("projects", [])):
-            profile.setdefault("projects", []).append({
-                "title": clean_p,
-                "tech_stack": ["Python", "FastAPI", "PostgreSQL"],
-                "description": "High-throughput enterprise service developed to automate business operations."
-            })
-
-    # Default Project if none found
-    if not profile.get("projects"):
-        profile["projects"] = [
-            {
-                "title": "Scalable Cloud Architecture & API Pipeline",
-                "tech_stack": [s["name"] for s in profile.get("skills", [])[:3]] or ["Python", "React", "Docker"],
-                "description": "Designed resilient distributed service with automated testing and CI/CD integration."
-            }
-        ]
-
-    # Responsibilities
-    if not profile.get("responsibilities"):
-        role_name = profile.get("role") or "Software Engineer"
-        profile["responsibilities"] = [
-            f"Deliver high-quality software architectures adhering to {profile.get('department', 'Engineering')} standards",
-            "Participate in sprint planning, code reviews, and technical design RFCs",
-            "Collaborate cross-functionally with Product, QA, and DevOps teams"
-        ]
-
-    # Career Goals
-    if not profile.get("career_goals", {}).get("short_term"):
-        profile["career_goals"] = {
-            "short_term": f"Master the Nirnaya system architecture and lead first production delivery within 60 days.",
-            "long_term": f"Evolve into a Technical Lead / Staff {profile.get('role', 'Engineer')} with deep architectural ownership.",
-            "learning_preferences": ["Hands-on Architecture Projects", "Cloud Architecture Certifications", "1-on-1 Mentorship"]
-        }
+    for m in re.finditer(r"(?:Project|Initiative)\s*:\s*([^\n]+)", text, re.I):
+        title = m.group(1).split(".")[0].strip()
+        if title and not any(p.get("title") == title for p in profile["projects"]):
+            stack = [s["name"] for s in profile["skills"] if re.search(r"\b" + re.escape(s["name"].lower()) + r"\b", m.group(1).lower())]
+            profile["projects"].append({"title": title, "tech_stack": stack, "description": m.group(1).strip()})
 
     return profile
 
 
 # ── Skill Gap Analysis & Personalized Onboarding Roadmap ────────────────────
+# Skills often asked for in each department. A group like ("AWS", "GCP", "Azure") needs any one of them.
+DEPARTMENT_SKILLS = {
+    "Engineering": ["Git", "SQL", "Docker", ("AWS", "GCP", "Google Cloud", "Azure"), ("Pytest", "Jest", "Unit Testing", "Selenium", "Cypress"), "CI/CD"],
+    "Data & AI": ["Python", "SQL", "Pandas", ("Scikit-Learn", "XGBoost", "PyTorch", "TensorFlow"), ("AWS", "GCP", "Google Cloud", "Azure"), "Git"],
+    "Cybersecurity & IT": ["Linux", "Network Security", ("SIEM", "Splunk"), ("AWS", "GCP", "Google Cloud", "Azure"), "IAM"],
+    "Design & UX": ["Figma", "User Research", "Prototyping", "Design Systems"],
+    "Product": ["Jira", "Product Strategy", ("A/B Testing", "Mixpanel", "Analytics", "Google Analytics"), "SQL"],
+    "Sales": [("CRM", "Salesforce", "HubSpot"), ("B2B Sales", "Enterprise Sales"), "Excel"],
+    "Customer Success": [("CRM", "Salesforce", "HubSpot"), ("Zendesk", "Intercom"), "Excel"],
+    "Marketing": ["SEO", "Content Marketing", ("Google Analytics", "Mixpanel", "Analytics"), ("HubSpot", "CRM")],
+    "Human Resources": ["Talent Acquisition", "Employee Relations", "Compensation & Benefits", ("Workday", "Payroll")],
+    "Finance & Operations": ["Excel", ("Tally", "QuickBooks"), ("Power BI", "Tableau")],
+}
+
+FIRST_WEEKS = {
+    "Engineering": ("Ship a first small change with a peer reviewing it", "Own one feature in the team's sprint"),
+    "Data & AI": ("Get data access and reproduce one existing report or model", "Deliver one analysis or model change end to end"),
+    "Cybersecurity & IT": ("Get access to monitoring tools and shadow an on-call shift", "Handle tickets or alerts on your own"),
+    "Design & UX": ("Read the design system and pair on one screen", "Own the design of one feature"),
+    "Product": ("Meet each team you work with and read the roadmap", "Write and ship one small product spec"),
+    "Sales": ("Shadow five client calls", "Run your own client calls with a senior colleague"),
+    "Customer Success": ("Shadow support and learn the top ten customer questions", "Own a small group of accounts"),
+    "Marketing": ("Learn the brand guide and current campaigns", "Run one campaign or piece of content"),
+    "Human Resources": ("Learn the HR systems and the four policy files", "Own one hiring or people process"),
+    "Finance & Operations": ("Learn the expense and approval flow", "Run one monthly report or close task"),
+}
+
+
+def _quote(file: str, number: str) -> dict | None:
+    """The exact policy lines, from the same index the policy helper uses."""
+    from backend.genai.policy_qa import _clean, get_index
+    for sec in get_index().sections:
+        if sec.file == file and sec.number == number:
+            return {"policyCode": f"{sec.doc_id} (Section {sec.number})", "section": f"{sec.number} {sec.title}",
+                    "quote": [_clean(l) for l in sec.lines]}
+    return None
+
+
+def _has(skill_names: set, need) -> bool:
+    options = need if isinstance(need, tuple) else (need,)
+    return any(o.lower() in skill_names for o in options)
+
+
 def generate_skill_analysis_and_roadmap(profile: Dict[str, Any]) -> Dict[str, Any]:
-    role = profile.get("role") or "Software Engineer"
-    department = profile.get("department") or "Engineering"
+    """What the resume shows, what it doesn't mention, a 30-60-90 day plan and the policy dates that matter.
+
+    Nothing here is a guess about the person: strengths are skills and facts found in the
+    text, gaps are common skills for the department that the text doesn't mention, and every
+    policy item is quoted from the policy files.
+    """
+    department = profile.get("department") or ""
     skills = profile.get("skills", [])
-    skill_names = [s["name"] if isinstance(s, dict) else str(s) for s in skills]
+    names = [s["name"] if isinstance(s, dict) else str(s) for s in skills]
+    have = {n.lower() for n in names}
 
-    # Baseline expectations per role
     strengths = []
-    opportunities = []
+    by_cat: Dict[str, list] = {}
+    for s in skills:
+        if isinstance(s, dict):
+            by_cat.setdefault(s.get("category") or "Other", []).append(s["name"])
+    for cat, items in by_cat.items():
+        strengths.append(f"{cat}: {', '.join(items)}")
+    if profile.get("total_years") is not None:
+        strengths.append(f"{profile['total_years']:g} years of work experience (from the resume)")
+    for c in profile.get("certifications", []):
+        strengths.append(f"Certification: {c.get('name')}" + (f" ({c.get('year')})" if c.get("year") else ""))
 
-    if department == "Engineering":
-        if any(s in skill_names for s in ["FastAPI", "Python", "TypeScript", "React", "Node.js"]):
-            strengths.append("Strong foundational backend and frontend service development stack")
-        if any(s in skill_names for s in ["Docker", "Kubernetes", "AWS", "CI/CD"]):
-            strengths.append("Solid familiarity with containerized deployments and cloud infrastructure")
-        else:
-            opportunities.append("Target AWS / Kubernetes cloud certification using company $1,200 L&D budget")
-        if not any(s in skill_names for s in ["System Architecture", "Technical Leadership"]):
-            opportunities.append("Pair with Senior Technical Lead for quarterly architecture review mentorship")
-    else:
-        strengths.append("Domain capability aligned with team strategic deliverables")
-        opportunities.append("Complete Nirnaya Enterprise operational workflows and stakeholder alignment")
+    gaps = []
+    for need in DEPARTMENT_SKILLS.get(department, []):
+        if not _has(have, need):
+            gaps.append(" or ".join(need) if isinstance(need, tuple) else need)
+    opportunities = [f"Not mentioned in the resume: {g}. Often needed in {department}." for g in gaps]
+    learning = _quote("expense_policy.txt", "2.1")
+    if gaps and learning:
+        opportunities.append("The $1,200 yearly learning budget can pay for courses once you pass 3 months of service "
+                             f"({learning['policyCode']}).")
 
-    if not strengths:
-        strengths = ["Strong growth mindset and cross-functional technical adaptability"]
-
-    # 30-60-90 Day Roadmap
+    first, second = FIRST_WEEKS.get(department, ("Meet your team and learn how work is tracked", "Own one piece of work end to end"))
     roadmap = [
-        {
-            "phase": "Day 1 - 30: Foundation & Orientation",
-            "focus": "Environment Setup & Policy Integration",
-            "milestones": [
-                "Set up company hardware and claim $600 home office equipment allowance (POL-OPS-002)",
-                "Complete zero-tolerance Code of Conduct & Security Compliance modules (POL-HR-COC-2026-V4)",
-                "Complete first pull request / ticket deployment with paired peer mentor",
-                "Attend first bi-weekly 1:1 check-in with Department Head"
-            ]
-        },
-        {
-            "phase": "Day 31 - 60: Autonomous Execution",
-            "focus": "Core Project Delivery & Integration",
-            "milestones": [
-                "Own and ship milestone feature module in active department sprint",
-                "Utilize $1,200 annual professional development allowance for technical certification (POL-FIN-EXP-2026-V1)",
-                "Conduct cross-functional demo presentation with Product and Design teams"
-            ]
-        },
-        {
-            "phase": "Day 61 - 90: Impact & Growth Path",
-            "focus": "Leveling Calibration & Strategic Contribution",
-            "milestones": [
-                "Lead knowledge-sharing tech talk or design RFC document",
-                "Formal 90-day onboarding review and KPI calibration review with HRBP",
-                "Establish 12-month leveling progression trajectory"
-            ]
-        }
+        {"phase": "Day 1 - 30: Settle in", "focus": "Access, people and rules", "items": [
+            {"title": "Set up your laptop and accounts. All work happens on company-managed laptops", "day": 3, "policy": _quote("wfh_policy.txt", "3.1")},
+            {"title": "Learn the hybrid rules: 3 office days a week, Tuesday and Thursday in the office", "day": 5, "policy": _quote("wfh_policy.txt", "1.1")},
+            {"title": "Read the Code of Conduct, including how to raise a concern", "day": 10, "policy": _quote("code_of_conduct.txt", "4.1")},
+            {"title": first, "day": 21, "policy": None},
+            {"title": "First 1:1 with your manager about goals for the first 90 days", "day": 7, "policy": None},
+        ]},
+        {"phase": "Day 31 - 60: Start delivering", "focus": "Own real work", "items": [
+            {"title": second, "day": 50, "policy": None},
+            {"title": "Pick a course or certification for the learning budget (it opens after 3 months)", "day": 60, "policy": learning},
+            {"title": "Ask your buddy and manager for feedback", "day": 45, "policy": None},
+        ]},
+        {"phase": "Day 61 - 90: Grow", "focus": "Review and next steps", "items": [
+            {"title": "90-day review with your manager and HR partner", "day": 90, "policy": None},
+            {"title": "After the 90-day probation, claim the home office reimbursement of up to $600", "day": 90, "policy": _quote("wfh_policy.txt", "2.1")},
+            {"title": "Use the learning budget now that 3 months of service are done", "day": 92, "policy": learning},
+        ]},
     ]
+    for phase in roadmap:
+        phase["items"].sort(key=lambda i: i["day"])
+        phase["milestones"] = [i["title"] for i in phase["items"]]
 
-    # Policy Entitlements
-    policy_benefits = [
-        {
-            "title": "Home Office Setup Stipend",
-            "value": "$600 one-time reimbursement",
-            "policy": "POL-OPS-002 (Hybrid & WFH Policy)",
-            "details": "Eligible after 90 days for ergonomic chair, monitor, and peripherals."
-        },
-        {
-            "title": "Monthly Connectivity Allowance",
-            "value": "$50 / month",
-            "policy": "POL-OPS-002 (Hybrid & WFH Policy)",
-            "details": "Reimbursed for high-speed home internet and mobile data."
-        },
-        {
-            "title": "Professional L&D Budget",
-            "value": "$1,200 / calendar year",
-            "policy": "POL-FIN-EXP-2026-V1 (Expense Policy)",
-            "details": "Covers cloud certifications (AWS, GCP, CKA), conferences, and paid courses."
-        },
-        {
-            "title": "Paid Annual & Sick Leave",
-            "value": "18 Annual Days + 12 Sick Days",
-            "policy": "POL-HR-LEAVE-2026-V1 (Leave Policy)",
-            "details": "Up to 10 unused days carried forward; sick leaves 1-3 days self-certified."
-        }
-    ]
+    key_dates = []
+    for title, when, file, number in [
+        ("Annual leave: 18 days a year, earned 1.5 days a month", "From day 1", "leave_policy.txt", "1.1"),
+        ("Sick leave: 12 days a year", "From day 1", "leave_policy.txt", "2.1"),
+        ("Internet allowance: $50 a month for hybrid staff", "From day 1", "wfh_policy.txt", "2.2"),
+        ("Home office reimbursement: up to $600, once", "After the 90-day probation", "wfh_policy.txt", "2.1"),
+        ("Learning budget: up to $1,200 a year", "After 3 months of service", "expense_policy.txt", "2.1"),
+        ("Internal transfer to another team", "After 9 months in the role, rating 3.0 or higher", "code_of_conduct.txt", "2.3"),
+        ("Fully remote work", "After 18 months, with strong reviews", "wfh_policy.txt", "1.3"),
+    ]:
+        q = _quote(file, number)
+        if q:
+            key_dates.append({"title": title, "when": when, **q})
 
-    # Identify Missing Details
-    missing_items = []
-    if not profile.get("email"):
-        missing_items.append("Work or personal email address")
-    if not profile.get("phone"):
-        missing_items.append("Contact telephone number")
-    if not profile.get("name"):
-        missing_items.append("Candidate legal full name")
-    if not profile.get("role"):
-        missing_items.append("Designated job role")
-    if not profile.get("department"):
-        missing_items.append("Assigned department")
-
+    required = [("name", "Full name"), ("email", "Email address"), ("phone", "Phone number"), ("role", "Job role"),
+                ("department", "Department")]
+    missing_items = [label for key, label in required if not profile.get(key)]
+    checks = [bool(profile.get(k)) for k, _ in required] + [len(names) >= 3, bool(profile.get("education")),
+                                                           bool(profile.get("experience")), profile.get("total_years") is not None]
     return {
         "strengths": strengths,
         "opportunities": opportunities,
+        "gaps": gaps,
         "roadmap": roadmap,
-        "policy_benefits": policy_benefits,
+        "policy_benefits": [{"title": k["title"], "value": k["when"], "policy": k["policyCode"], "details": " ".join(k["quote"])}
+                            for k in key_dates],
+        "key_dates": key_dates,
         "missing_items": missing_items,
-        "readiness_score": 95 if not missing_items else max(60, 100 - len(missing_items) * 10)
+        "profile_completeness": round(100 * sum(checks) / len(checks)),
     }
+
+
+def _join(items: list) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
 # ── Conversational Chat Agent ───────────────────────────────────────────────
@@ -379,25 +417,18 @@ def process_onboarding_conversation(user_message: str, current_profile: Optional
     missing = analysis["missing_items"]
 
     if not missing:
-        reply = (
-            f"Outstanding! I have compiled your complete workforce profile: **{name}**, joining as **{role}** "
-            f"in the **{dept}** department.\n\n"
-            f"I have also conducted an initial **Skill Gap Analysis** and mapped out your **30-60-90 Day Ramp-Up Roadmap**. "
-            f"Please review the detailed profile sections below and confirm registration into our system!"
-        )
+        reply = (f"Thanks, {name}. I have you down as {role} in {dept}. I also made a 30-60-90 day plan "
+                 f"and listed the policy dates that matter for you. Please check the profile and fix anything I read wrong.")
     else:
-        intro = f"Thanks for sharing! "
-        if name or role or dept:
-            intro += f"I have noted your details ({', '.join(filter(None, [f'Name: {name}' if name else '', f'Role: {role}' if role else '', f'Dept: {dept}' if dept else '']))}). "
-        reply = (
-            f"{intro}To ensure your onboarding packet is 100% complete, could you also provide: "
-            f"**{', '.join(missing)}**?"
-        )
+        noted = ", ".join(filter(None, [f"name {name}" if name else "", f"role {role}" if role else "",
+                                        f"department {dept}" if dept else ""]))
+        reply = ((f"Noted: {noted}. " if noted else "Thanks. ") +
+                 f"Could you also tell me your {_join([m.lower() for m in missing])}?")
 
     return {
         "reply": reply,
         "profile": updated_profile,
         "analysis": analysis,
         "is_complete": len(missing) == 0,
-        "source": "Nirnaya GenAI Workforce Engine"
+        "source": "Nirnaya onboarding (rule-based, reads only what you typed)"
     }

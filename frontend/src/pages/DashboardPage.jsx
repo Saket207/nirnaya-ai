@@ -1,328 +1,175 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  Search,
-  Filter,
-  ArrowUpDown,
-  ChevronRight,
-  ShieldAlert,
-  ShieldCheck,
-  AlertTriangle,
-  Users,
-  Sparkles,
-  RefreshCw,
-  ExternalLink
-} from 'lucide-react';
-import { api } from '../api/api';
-import RiskBadge from '../components/RiskBadge';
-import { TableSkeleton } from '../components/LoadingSkeleton';
-import ErrorMessage from '../components/ErrorMessage';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api, BAND, errorText, pct } from '../api/api';
+import { useToast } from '../context/ToastContext';
+import { Band, BarList, Empty, ErrorBox, Loading, SampleTag, SectionTitle, Stat, TrendChart } from '../ui/kit';
 
-const DEPARTMENTS = [
-  'All Departments',
-  'Engineering',
-  'Data & AI',
-  'Product',
-  'Design & UX',
-  'Cybersecurity & IT',
-  'Customer Success',
-  'Sales',
-  'Marketing',
-  'Finance & Operations',
-  'Human Resources'
-];
+const BASE_RATE = 0.161;
 
-const DashboardPage = () => {
+export default function DashboardPage() {
   const navigate = useNavigate();
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const toast = useToast();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [q, setQ] = useState('');
+  const [dept, setDept] = useState('');
+  const [band, setBand] = useState('');
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDept, setSelectedDept] = useState('All Departments');
-  const [sortByRisk, setSortByRisk] = useState(true); // default sort by highest risk first
-
-  const fetchEmployees = async () => {
-    setLoading(true);
-    setError(null);
+  const load = useCallback(async () => {
+    setError('');
     try {
-      const data = await api.getEmployees();
-      setEmployees(data);
-    } catch (err) {
-      console.error('Error fetching employees:', err);
-      setError(err.message || 'Could not connect to the backend server. Make sure FastAPI is running on port 8000.');
-    } finally {
-      setLoading(false);
+      const [overview, people, trend, actions] = await Promise.all([
+        api.getOverview(), api.getEmployees(), api.companyHistory(180), api.allActions(),
+      ]);
+      setData({ overview, people, trend, actions });
+    } catch (e) {
+      setError(errorText(e));
     }
-  };
-
-  useEffect(() => {
-    fetchEmployees();
   }, []);
 
-  // Filter & Search Logic
-  const filteredEmployees = employees
-    .filter((emp) => {
-      const matchesDept =
-        selectedDept === 'All Departments' ||
-        emp.department?.toLowerCase() === selectedDept.toLowerCase();
+  useEffect(() => { load(); }, [load]);
 
-      const q = searchQuery.toLowerCase();
-      const matchesSearch =
-        !searchQuery ||
-        emp.name?.toLowerCase().includes(q) ||
-        emp.role?.toLowerCase().includes(q) ||
-        emp.department?.toLowerCase().includes(q) ||
-        (emp.skills && emp.skills.some(s => s.toLowerCase().includes(q)));
+  const rows = useMemo(() => {
+    if (!data) return [];
+    const s = q.trim().toLowerCase();
+    return [...data.people]
+      .filter((p) => (!dept || p.department === dept) && (!band || p.riskLevel === band)
+        && (!s || `${p.name} ${p.role} ${p.department}`.toLowerCase().includes(s)))
+      .sort((a, b) => b.riskScore - a.riskScore);
+  }, [data, q, dept, band]);
 
-      return matchesDept && matchesSearch;
-    })
-    .sort((a, b) => {
-      if (sortByRisk) {
-        return (b.riskScore || 0) - (a.riskScore || 0);
-      }
-      return a.name.localeCompare(b.name);
-    });
+  if (error) return <ErrorBox text={error} onRetry={load} />;
+  if (!data) return <Loading text="Loading the overview" />;
 
-  // Calculate high-level stats
-  const totalCount = employees.length;
-  const highRiskCount = employees.filter((e) => (e.riskScore >= 0.7) || (e.riskLevel === 'High')).length;
-  const mediumRiskCount = employees.filter((e) => (e.riskScore >= 0.4 && e.riskScore < 0.7) || (e.riskLevel === 'Medium')).length;
-  const lowRiskCount = employees.filter((e) => (!e.riskScore || e.riskScore < 0.4) && (e.riskLevel === 'Low' || !e.riskLevel)).length;
+  const { overview: o, trend, actions } = data;
+  const openByPerson = {};
+  actions.actions.filter((a) => a.status === 'open').forEach((a) => { openByPerson[a.employee_id] = (openByPerson[a.employee_id] || 0) + 1; });
+  const first = data.people.filter((p) => p.riskLevel === 'High').sort((a, b) => b.riskScore - a.riskScore).slice(0, 5);
+  const last = trend.points[trend.points.length - 1];
+  const prev = trend.points[Math.max(0, trend.points.length - 5)];
+  const change = last && prev ? last.averageRisk - prev.averageRisk : 0;
+
+  const exportCsv = async () => {
+    try { await api.exportCsv(); } catch (e) { toast.error(errorText(e)); }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-heading font-bold tracking-tight text-[#312C29] flex items-center gap-2.5">
-            <span>Workforce Risk Intelligence</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDEAE5] text-[#B2553E] border border-[#D9684C]/30 uppercase tracking-wider">
-              Live Monitoring
-            </span>
-          </h1>
-          <p className="text-xs text-[#7A736E] mt-0.5">
-            Real-time attrition predictions powered by XGBoost with SHAP explainability factors.
-          </p>
+          <div className="label">Overview · {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{o.high} {o.high === 1 ? 'person needs' : 'people need'} a conversation</h1>
+          <p className="mt-1 text-[14px] text-haze">Scores come from a model trained on 1,470 past employees. Each one shows its reasons.</p>
+        </div>
+        <button className="btn-ghost" onClick={exportCsv}>Export CSV</button>
+      </header>
+
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Key numbers">
+        <Stat label="People" value={o.people} note="currently employed" />
+        <Stat label="High risk" value={o.high} tone="text-coral" note={`${pct(o.high / (o.people || 1))} of people`} />
+        <Stat label="Medium risk" value={o.medium} tone="text-amber" note="watch and check in" />
+        <Stat label="Average risk" value={pct(o.averageRisk)} note={`${(o.averageRisk / BASE_RATE).toFixed(1)}x the training average of 16%`} />
+        <Stat label="Open actions" value={actions.open} tone={actions.overdue ? 'text-coral' : 'text-mint'} note={actions.overdue ? `${actions.overdue} overdue` : 'none overdue'} />
+      </section>
+
+      <section className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
+        <div className="card p-5">
+          <SectionTitle index="01" title="Average risk, last 6 months"
+            action={<SampleTag show={trend.sample} />}>
+            {last ? <>Now {pct(last.averageRisk)}, {change > 0.005 ? <span className="text-coral">up {Math.round(change * 100)} points</span> : change < -0.005 ? <span className="text-mint">down {Math.round(-change * 100)} points</span> : 'about the same'} in the last month.</> : 'No history yet.'}
+          </SectionTitle>
+          <TrendChart points={trend.points} valueKey="averageRisk" label="Company average risk by week" />
         </div>
 
-        <button
-          onClick={fetchEmployees}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5E9DF] text-[#312C29] font-semibold text-xs border border-[#DED1C9] shadow-xs transition-colors self-start md:self-auto"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 text-[#7A736E] ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh Data</span>
-        </button>
-      </div>
-
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-[#DED1C9] shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#F5E9DF] text-[#312C29] flex items-center justify-center flex-shrink-0">
-            <Users className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#7A736E]">Total Monitored</span>
-            <div className="text-2xl font-bold text-[#312C29] font-mono">{totalCount}</div>
-            <span className="text-[11px] text-[#7A736E]">across 10 departments</span>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#EF9A9A]/60 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#FFEBEE] text-[#C62828] flex items-center justify-center flex-shrink-0">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#C62828]">High Risk (&ge;70%)</span>
-            <div className="text-2xl font-bold text-[#C62828] font-mono">{highRiskCount}</div>
-            <span className="text-[11px] text-[#C62828] font-medium">Urgent intervention</span>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#D9684C]/30 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#FDEAE5] text-[#B2553E] flex items-center justify-center flex-shrink-0">
-            <AlertTriangle className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#B2553E]">Medium Risk (40-69%)</span>
-            <div className="text-2xl font-bold text-[#B2553E] font-mono">{mediumRiskCount}</div>
-            <span className="text-[11px] text-[#B2553E] font-medium">Monitoring active</span>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#A5D6A7]/60 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#E8F5E9] text-[#2E7D32] flex items-center justify-center flex-shrink-0">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#2E7D32]">Low Risk (&lt;40%)</span>
-            <div className="text-2xl font-bold text-[#2E7D32] font-mono">{lowRiskCount}</div>
-            <span className="text-[11px] text-[#2E7D32] font-medium">Healthy engagement</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl border border-[#DED1C9] p-4 shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#7A736E] absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by employee name, role, department or skill..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#DED1C9] text-xs bg-[#FBF4EF]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D9684C]/20 focus:border-[#D9684C] transition-all text-[#312C29]"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Department Filter */}
-          <div className="relative">
-            <select
-              value={selectedDept}
-              onChange={(e) => setSelectedDept(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-[#DED1C9] text-xs font-semibold text-[#312C29] bg-[#FAF6F2] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#D9684C]/20 cursor-pointer"
-            >
-              {DEPARTMENTS.map((dept) => (
-                <option key={dept} value={dept}>
-                  {dept}
-                </option>
+        <div className="card p-5">
+          <SectionTitle index="02" title="Talk to first" action={<Link to="/teams" className="chip hover:border-lilac">All teams →</Link>}>
+            Highest scores, with the main reason.
+          </SectionTitle>
+          {first.length === 0 ? <p className="text-[13px] text-haze">Nobody is at High risk.</p> : (
+            <ol className="space-y-2">
+              {first.map((p, i) => (
+                <li key={p.id}>
+                  <Link to={`/employees/${p.id}`} className="flex items-start gap-3 rounded-xl border border-plum-3 bg-night p-3 transition-colors hover:border-lilac">
+                    <span className="num mt-0.5 text-[11px] text-haze">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate font-semibold">{p.name}</span>
+                        <Band level={p.riskLevel} score={p.riskScore} size="sm" />
+                      </span>
+                      <span className="block truncate text-[12px] text-haze">{p.role} · {p.department}</span>
+                      <span className="mt-1 block text-[12px] text-bone/80">{p.reasons?.[0]}</span>
+                      {openByPerson[p.id] ? <span className="chip mt-1.5 border-mint/40 text-mint">{openByPerson[p.id]} action{openByPerson[p.id] > 1 ? 's' : ''} open</span>
+                        : <span className="chip mt-1.5 border-coral/40 text-coral">no action yet</span>}
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </select>
-          </div>
-
-          {/* Sort Toggle */}
-          <button
-            onClick={() => setSortByRisk(!sortByRisk)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all ${
-              sortByRisk
-                ? 'bg-[#312C29] border-[#312C29] text-white shadow-xs'
-                : 'bg-white border-[#DED1C9] text-[#5D5753] hover:bg-[#F5E9DF]'
-            }`}
-          >
-            <ArrowUpDown className="w-3.5 h-3.5" />
-            <span>{sortByRisk ? 'Sorted by Risk' : 'Sorted by Name'}</span>
-          </button>
+            </ol>
+          )}
         </div>
-      </div>
+      </section>
 
-      {/* Main Table / Content */}
-      {loading ? (
-        <TableSkeleton rows={8} cols={5} />
-      ) : error ? (
-        <ErrorMessage
-          title="Could not connect to Nirnaya.ai Backend"
-          message={error}
-          onRetry={fetchEmployees}
-        />
-      ) : filteredEmployees.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#DED1C9] p-12 text-center shadow-xs">
-          <div className="w-12 h-12 rounded-full bg-[#F5E9DF] flex items-center justify-center mx-auto mb-3 text-[#7A736E]">
-            <Search className="w-6 h-6" />
-          </div>
-          <h3 className="text-base font-heading font-bold text-[#312C29]">No matching employees found</h3>
-          <p className="text-xs text-[#7A736E] mt-1 max-w-sm mx-auto">
-            Try adjusting your search query or department filter to see employee profiles.
-          </p>
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="card p-5">
+          <SectionTitle index="03" title="Average risk by department">Click a team for its details.</SectionTitle>
+          <BarList rows={o.departments.map((d) => ({ key: d.department, label: `${d.department} (${d.people})`, value: d.averageRisk,
+            color: BAND[d.averageRisk >= 0.4 ? 'High' : d.averageRisk >= 0.2 ? 'Medium' : 'Low'].color }))}
+            max={1} format={pct} onSelect={(r) => navigate(`/teams?dept=${encodeURIComponent(r.key)}`)} />
         </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-[#DED1C9] shadow-xs overflow-hidden">
+        <div className="card p-5">
+          <SectionTitle index="04" title="Most common reasons">Among people at Medium or High risk.</SectionTitle>
+          {o.topReasons.length ? (
+            <BarList rows={o.topReasons.map((r) => ({ key: r.reason, label: r.reason, value: r.count }))} format={(v) => `${v} ppl`} />
+          ) : <p className="text-[13px] text-haze">No one is at risk.</p>}
+          <div className="mt-5 border-t border-plum-3 pt-4">
+            <div className="label mb-2">Open actions</div>
+            {actions.actions.filter((a) => a.status === 'open').slice(0, 4).map((a) => (
+              <Link key={a.id} to={`/employees/${a.employee_id}`} className="flex items-center justify-between gap-3 py-1.5 text-[13px] hover:text-lilac">
+                <span className="truncate">{a.employee}: {a.title}</span>
+                <span className={`num shrink-0 text-[11px] ${a.overdue ? 'text-coral' : 'text-haze'}`}>{a.overdue ? 'overdue' : `due ${a.due_on}`}</span>
+              </Link>
+            ))}
+            {actions.open === 0 && <p className="text-[13px] text-haze">No open actions. Track a step from anyone's plan.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className="card p-5">
+        <SectionTitle index="05" title="Everyone" action={<span className="label">{rows.length} shown</span>} />
+        <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+          <input className="field" placeholder="Search name, role or team" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
+          <select className="field" value={dept} onChange={(e) => setDept(e.target.value)} aria-label="Department">
+            <option value="">All departments</option>
+            {o.departments.map((d) => <option key={d.department}>{d.department}</option>)}
+          </select>
+          <select className="field" value={band} onChange={(e) => setBand(e.target.value)} aria-label="Risk band">
+            <option value="">All bands</option>
+            {['High', 'Medium', 'Low'].map((b) => <option key={b}>{b}</option>)}
+          </select>
+        </div>
+        {rows.length === 0 ? <Empty title="Nobody matches">Try a different search or filter.</Empty> : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[720px] text-left text-[13px]">
               <thead>
-                <tr className="bg-[#FAF6F2] border-b border-[#DED1C9] text-[10px] font-bold uppercase tracking-wider text-[#7A736E]">
-                  <th className="py-3.5 px-4 lg:px-6">Employee</th>
-                  <th className="py-3.5 px-4">Department</th>
-                  <th className="py-3.5 px-4 hidden sm:table-cell">Tenure</th>
-                  <th className="py-3.5 px-4 hidden md:table-cell">Engagement</th>
-                  <th className="py-3.5 px-4 hidden lg:table-cell">Overtime</th>
-                  <th className="py-3.5 px-4">Attrition Risk</th>
-                  <th className="py-3.5 px-4 text-right">Reasoning</th>
+                <tr className="border-b border-plum-3">
+                  {['Name', 'Team', 'Risk', 'Main reason', ''].map((h) => <th key={h} className="label py-2 pr-3 font-normal">{h}</th>)}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F2EAE3]">
-                {filteredEmployees.map((emp) => (
-                  <tr
-                    key={emp.id}
-                    onClick={() => navigate(`/employees/${emp.id}`)}
-                    className="hover:bg-[#FBF4EF] cursor-pointer transition-colors group"
-                  >
-                    {/* Name & Role */}
-                    <td className="py-3.5 px-4 lg:px-6">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-[#312C29] text-[#FBF4EF] font-heading font-bold flex items-center justify-center text-xs group-hover:bg-[#D9684C] transition-colors">
-                          {emp.name?.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-[#312C29] group-hover:text-[#D9684C] transition-colors text-xs">
-                            {emp.name}
-                          </div>
-                          <div className="text-[11px] text-[#7A736E]">{emp.role}</div>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Department */}
-                    <td className="py-3.5 px-4">
-                      <span className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#FAF6F2] text-[#312C29] border border-[#DED1C9]">
-                        {emp.department}
-                      </span>
-                    </td>
-
-                    {/* Tenure */}
-                    <td className="py-3.5 px-4 hidden sm:table-cell text-xs font-mono text-[#5D5753]">
-                      {emp.tenure_months ? `${emp.tenure_months} mos` : '—'}
-                    </td>
-
-                    {/* Engagement */}
-                    <td className="py-3.5 px-4 hidden md:table-cell text-xs font-medium">
-                      <span className={`font-mono font-bold ${
-                        (emp.engagement_score || 0) <= 1.5
-                          ? 'text-[#C62828]'
-                          : (emp.engagement_score || 0) <= 2.5
-                          ? 'text-[#B2553E]'
-                          : 'text-[#2E7D32]'
-                      }`}>
-                        {emp.engagement_score !== undefined ? `${emp.engagement_score}/4` : '—'}
-                      </span>
-                    </td>
-
-                    {/* Overtime */}
-                    <td className="py-3.5 px-4 hidden lg:table-cell text-xs font-mono text-[#5D5753]">
-                      {(emp.overtime_hours || 0) > 0 ? (
-                        <span className="text-[#B2553E] font-bold">{emp.overtime_hours} hrs/wk</span>
-                      ) : (
-                        <span className="text-[#7A736E]">0 hrs</span>
-                      )}
-                    </td>
-
-                    {/* Risk Badge with Score */}
-                    <td className="py-3.5 px-4">
-                      <RiskBadge score={emp.riskScore} level={emp.riskLevel} showScore={true} />
-                    </td>
-
-                    {/* Action Link */}
-                    <td className="py-3.5 px-4 text-right">
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D9684C] group-hover:text-[#B2553E] group-hover:translate-x-0.5 transition-all">
-                        <span>Inspect</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </span>
-                    </td>
+              <tbody>
+                {rows.map((p) => (
+                  <tr key={p.id} className="cursor-pointer border-b border-plum-3/50 transition-colors hover:bg-plum-2" onClick={() => navigate(`/employees/${p.id}`)}>
+                    <td className="py-2.5 pr-3"><div className="font-semibold">{p.name}</div><div className="text-[12px] text-haze">{p.role}</div></td>
+                    <td className="py-2.5 pr-3 text-haze">{p.department}</td>
+                    <td className="py-2.5 pr-3"><Band level={p.riskLevel} score={p.riskScore} size="sm" /></td>
+                    <td className="max-w-[320px] truncate py-2.5 pr-3 text-bone/80">{p.riskLevel === 'Low' ? <span className="text-haze">No strong reason</span> : p.reasons?.[0]}</td>
+                    <td className="py-2.5 text-right"><Link to={`/employees/${p.id}`} className="font-mono text-[11px] text-lilac" onClick={(e) => e.stopPropagation()}>OPEN →</Link></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-
-          <div className="px-6 py-3 bg-[#FAF6F2] border-t border-[#DED1C9] text-[11px] text-[#7A736E] flex items-center justify-between">
-            <span>Showing {filteredEmployees.length} of {employees.length} employees</span>
-            <span className="hidden sm:inline">Click any row to open the full SHAP Risk Reasoning Panel</span>
-          </div>
-        </div>
-      )}
+        )}
+      </section>
     </div>
   );
-};
-
-export default DashboardPage;
+}

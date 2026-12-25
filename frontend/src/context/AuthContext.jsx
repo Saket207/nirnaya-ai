@@ -1,110 +1,61 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { api, setToken, onSignedOut } from '../api/api';
 
 const AuthContext = createContext(null);
 
-export const ROLES = {
-  EMPLOYEE: 'employee',
-  HR_STAFF: 'hr_staff',
-  HR_ADMIN: 'hr_admin',
-};
+export const ROLES = { EMPLOYEE: 'employee', HR_STAFF: 'hr_staff', HR_ADMIN: 'hr_admin' };
+export const ROLE_LABELS = { employee: 'Employee', hr_staff: 'HR staff', hr_admin: 'HR admin' };
 
-export const ROLE_LABELS = {
-  [ROLES.EMPLOYEE]: 'Employee',
-  [ROLES.HR_STAFF]: 'HR Staff',
-  [ROLES.HR_ADMIN]: 'HR Admin',
-};
+const STORAGE_KEY = 'nirnaya_session';
 
-const STORAGE_KEY = 'nirnaya_auth';
+function readSaved() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved?.token && saved?.user) {
+      setToken(saved.token);
+      return saved.user;
+    }
+  } catch {
+    /* a broken saved session just means signing in again */
+  }
+  return null;
+}
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch (e) {
-      console.error('Failed to parse saved auth', e);
-    }
-    // Default to HR Staff for quick hackathon demo exploration
-    return {
-      username: 'hr_user',
-      role: ROLES.HR_STAFF,
-      name: 'Aditi Sharma',
-      department: 'Human Resources'
-    };
-  });
+  const [user, setUser] = useState(readSaved);
 
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  }, [user]);
-
-  const login = (role, username = '') => {
-    let name = 'User';
-    let dept = 'Engineering';
-
-    if (role === ROLES.EMPLOYEE) {
-      name = username ? username : 'Rahul Verma';
-      dept = 'Engineering';
-    } else if (role === ROLES.HR_STAFF) {
-      name = username ? username : 'Aditi Sharma';
-      dept = 'Human Resources';
-    } else if (role === ROLES.HR_ADMIN) {
-      name = username ? username : 'Vikram Malhotra';
-      dept = 'People Operations';
-    }
-
-    const newUser = {
-      username: username || `${role}_user`,
-      role,
-      name,
-      department: dept
-    };
-    setUser(newUser);
-    return newUser;
-  };
-
-  const logout = () => {
+  const logout = useCallback(() => {
+    setToken(null);
+    sessionStorage.removeItem(STORAGE_KEY);
     setUser(null);
-  };
+  }, []);
 
-  const canAccess = (allowedRoles) => {
-    if (!user) return false;
-    if (!allowedRoles || allowedRoles.length === 0) return true;
-    return allowedRoles.includes(user.role);
-  };
+  useEffect(() => onSignedOut(logout), [logout]);
 
-  const isEmployee = user?.role === ROLES.EMPLOYEE;
-  const isHRStaff = user?.role === ROLES.HR_STAFF;
-  const isHRAdmin = user?.role === ROLES.HR_ADMIN;
+  const login = useCallback(async (email, password) => {
+    const { token, user: u } = await api.login(email, password);
+    setToken(token);
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, user: u }));
+    setUser(u);
+    return u;
+  }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: Boolean(user),
-        role: user?.role,
-        login,
-        logout,
-        canAccess,
-        isEmployee,
-        isHRStaff,
-        isHRAdmin,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  const value = useMemo(() => ({
+    user,
+    isAuthenticated: Boolean(user),
+    role: user?.role,
+    isHR: user?.role === ROLES.HR_STAFF || user?.role === ROLES.HR_ADMIN,
+    isAdmin: user?.role === ROLES.HR_ADMIN,
+    login,
+    logout,
+    canAccess: (roles) => Boolean(user) && (!roles?.length || roles.includes(user.role)),
+  }), [user, login, logout]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
 };
