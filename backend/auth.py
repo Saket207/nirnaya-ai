@@ -2,7 +2,8 @@
 
 Passwords are stored as salted PBKDF2-SHA256 hashes. A signed token (HMAC-SHA256)
 proves who is calling. Set AUTH_SECRET in the server environment so tokens survive
-a restart; without it a random secret is made at start-up.
+a restart. Without it, a random secret is made once and kept in .cache/auth_secret
+(git-ignored), so local sign-ins also survive a restart.
 """
 
 import base64
@@ -13,6 +14,7 @@ import logging
 import os
 import secrets
 import time
+from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, status
@@ -28,10 +30,25 @@ HR = ("hr_staff", "hr_admin")
 ADMIN = ("hr_admin",)
 EVERYONE = ROLES
 
+def _local_secret() -> str:
+    """A secret made once per machine, so restarting the server does not sign everyone out."""
+    path = Path(__file__).resolve().parents[1] / ".cache" / "auth_secret"
+    try:
+        if path.exists() and len(path.read_text().strip()) >= 32:
+            return path.read_text().strip()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        value = secrets.token_hex(32)
+        path.write_text(value)
+        return value
+    except OSError:
+        log.warning("AUTH_SECRET is not set and .cache is not writable: sign-ins will end when the server restarts.")
+        return secrets.token_hex(32)
+
+
 SECRET = os.getenv("AUTH_SECRET") or ""
 if not SECRET:
-    SECRET = secrets.token_hex(32)
-    log.warning("AUTH_SECRET is not set: sign-ins will end when the server restarts.")
+    SECRET = _local_secret()
+    log.warning("AUTH_SECRET is not set: using a secret saved in .cache/auth_secret. Set AUTH_SECRET in production.")
 TOKEN_HOURS = 12
 ITERATIONS = 200_000
 

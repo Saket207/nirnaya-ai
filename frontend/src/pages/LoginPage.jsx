@@ -12,7 +12,7 @@ const ROLE_NOTE = {
 };
 
 export default function LoginPage() {
-  const { login, isAuthenticated, user } = useAuth();
+  const { login, isAuthenticated, user, notice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
@@ -72,6 +72,7 @@ export default function LoginPage() {
         <div className="card-raised p-7">
           <div className="mb-6 md:hidden"><Wordmark /></div>
           <h2 className="font-display text-xl">Sign in</h2>
+          {notice && !error && <p role="status" className="mt-3 rounded-lg border border-amber/50 bg-amber/10 px-3 py-2 text-[13px] text-amber">{notice}</p>}
           <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
             <label className="block">
               <span className="label">Email</span>

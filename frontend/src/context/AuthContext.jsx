@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, setToken, onSignedOut } from '../api/api';
+import { api, setToken, onSignedOut, tokenExpiry } from '../api/api';
 
 const AuthContext = createContext(null);
 
@@ -8,13 +8,17 @@ export const ROLE_LABELS = { employee: 'Employee', hr_staff: 'HR staff', hr_admi
 
 const STORAGE_KEY = 'nirnaya_session';
 
+// Kept in localStorage so every tab (like the one-page report) shares one sign-in.
+// The token itself expires after 12 hours.
 function readSaved() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
-    if (saved?.token && saved?.user) {
+    sessionStorage.removeItem(STORAGE_KEY); // older versions kept it here
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved?.token && saved?.user && tokenExpiry(saved.token) * 1000 > Date.now()) {
       setToken(saved.token);
       return saved.user;
     }
+    localStorage.removeItem(STORAGE_KEY);
   } catch {
     /* a broken saved session just means signing in again */
   }
@@ -23,25 +27,43 @@ function readSaved() {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(readSaved);
+  const [notice, setNotice] = useState('');
 
   const logout = useCallback(() => {
     setToken(null);
-    sessionStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY);
     setUser(null);
   }, []);
 
-  useEffect(() => onSignedOut(logout), [logout]);
+  useEffect(() => onSignedOut(() => {
+    logout();
+    setNotice('Your session ended. Please sign in again.');
+  }), [logout]);
+
+  // Signing in or out in one tab updates the others.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== STORAGE_KEY) return;
+      const next = readSaved();
+      if (!next) setToken(null);
+      setUser(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const login = useCallback(async (email, password) => {
     const { token, user: u } = await api.login(email, password);
     setToken(token);
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, user: u }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, user: u }));
+    setNotice('');
     setUser(u);
     return u;
   }, []);
 
   const value = useMemo(() => ({
     user,
+    notice,
     isAuthenticated: Boolean(user),
     role: user?.role,
     isHR: user?.role === ROLES.HR_STAFF || user?.role === ROLES.HR_ADMIN,
@@ -49,7 +71,7 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     canAccess: (roles) => Boolean(user) && (!roles?.length || roles.includes(user.role)),
-  }), [user, login, logout]);
+  }), [user, notice, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

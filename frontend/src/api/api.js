@@ -15,6 +15,16 @@ export function setToken(t) {
   token = t;
 }
 
+/** Seconds-since-1970 expiry inside a token, or 0 if it can't be read. */
+export function tokenExpiry(t) {
+  try {
+    const body = t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(body + '='.repeat((4 - (body.length % 4)) % 4))).exp || 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Called when the server says the sign-in expired. Returns an unsubscribe function. */
 export function onSignedOut(fn) {
   signedOutListeners.add(fn);
@@ -29,7 +39,10 @@ client.interceptors.request.use((config) => {
 client.interceptors.response.use(
   (r) => r,
   (err) => {
-    if (err?.response?.status === 401 && token) signedOutListeners.forEach((fn) => fn());
+    // Only end the session if this request was sent with the current token. A late
+    // reply to a request made with an older token must not sign out a fresh sign-in.
+    const sentWith = err?.config?.headers?.Authorization;
+    if (err?.response?.status === 401 && token && sentWith === `Bearer ${token}`) signedOutListeners.forEach((fn) => fn());
     return Promise.reject(err);
   },
 );
