@@ -80,7 +80,7 @@ export default function MySpacePage() {
                     const on = answers[q.key] === v;
                     return (
                       <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setAnswers({ ...answers, [q.key]: v })}
-                        className={`rounded-xl border-2 px-3 py-2.5 text-[13px] transition-colors ${on ? 'border-ink bg-lilac text-ink shadow-print-sm' : 'border-plum-3 bg-night text-bone/85 hover:border-lilac'}`}>
+                        className={`rounded-xl border-2 px-3 py-2.5 text-[13px] transition-colors ${on ? 'border-ink bg-lilac text-white shadow-print-sm' : 'border-plum-3 bg-night text-bone/85 hover:border-lilac'}`}>
                         <span className="num mr-1.5 text-[11px] opacity-70">{v}</span>{label}
                       </button>
                     );

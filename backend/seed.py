@@ -9,8 +9,8 @@ from backend.database.db import SessionLocal, engine, Base, add_missing_columns
 from datetime import date, datetime, timedelta, timezone
 
 from backend.auth import ensure_demo_accounts
-from backend.database.models import (CheckIn, Employee, OnboardingTask, OpenRole, PulseResponse, RetentionAction,
-                                     RiskSnapshot)
+from backend.database.models import (AuditEntry, CheckIn, Employee, ExitRecord, OnboardingTask, OpenRole, PolicyFeedback,
+                                     PulseResponse, RetentionAction, RiskSnapshot)
 from backend.models.risk_model import get_risk_prediction, score_many
 from backend.genai.mitigation import recommended_action_text
 
@@ -56,8 +56,10 @@ def seed_database():
     add_missing_columns(engine)
     db = SessionLocal()
 
-    # Clear the sample data (employees and everything attached to them) for a clean seed.
-    for model in (RiskSnapshot, RetentionAction, CheckIn, PulseResponse, OnboardingTask, OpenRole, Employee):
+    # Clear the sample data (employees, everything attached to them, and the demo's logs) for a clean seed.
+    # This deletes rows: run it only on a local or demo database, never on real company data.
+    for model in (RiskSnapshot, RetentionAction, CheckIn, PulseResponse, OnboardingTask, OpenRole, ExitRecord,
+                  PolicyFeedback, AuditEntry, Employee):
         db.query(model).delete()
     db.commit()
 

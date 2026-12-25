@@ -296,7 +296,7 @@ function CheckIns({ id, checkins, onChange }) {
           <div className="flex gap-1" role="radiogroup" aria-label="How did they seem?">
             {[1, 2, 3, 4].map((m) => (
               <button key={m} type="button" role="radio" aria-checked={mood === m} onClick={() => setMood(m)}
-                className={`rounded-full border px-3 py-1 font-mono text-[11px] ${mood === m ? 'border-lilac bg-lilac text-ink' : 'border-plum-3 text-haze hover:text-bone'}`}>{MOODS[m]}</button>
+                className={`rounded-full border px-3 py-1 font-mono text-[11px] ${mood === m ? 'border-lilac bg-lilac text-white' : 'border-plum-3 text-haze hover:text-bone'}`}>{MOODS[m]}</button>
             ))}
           </div>
           <button className="btn-primary px-4 py-2" disabled={busy || note.trim().length < 2}>Save note</button>

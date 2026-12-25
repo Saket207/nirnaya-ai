@@ -1,9 +1,20 @@
 import sys
 import os
+import tempfile
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from fastapi.testclient import TestClient
-from backend.main import app
+# The tests create, change and delete records, so they always run on their own
+# throw-away SQLite file. This must be set before the backend is imported, so a
+# DATABASE_URL in .env (for example Supabase) is never touched by a test run.
+_TEST_DB = os.path.join(tempfile.mkdtemp(prefix="nirnaya-test-"), "test.db").replace("\\", "/")
+os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB}"
+
+from backend.seed import seed_database  # noqa: E402
+
+seed_database()
+
+from fastapi.testclient import TestClient  # noqa: E402
+from backend.main import app  # noqa: E402
 
 DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "nirnaya-demo")
 

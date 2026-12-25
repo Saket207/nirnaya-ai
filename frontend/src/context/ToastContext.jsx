@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const ToastContext = createContext(null);
-const TONE = { success: 'bg-mint', error: 'bg-coral', warning: 'bg-amber', info: 'bg-lilac' };
+const TONE = { success: 'border-l-mint', error: 'border-l-coral', warning: 'border-l-amber', info: 'border-l-lilac' };
 
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
@@ -22,7 +22,7 @@ export const ToastProvider = ({ children }) => {
       {children}
       <div className="pointer-events-none fixed bottom-5 right-5 z-[70] flex w-full max-w-sm flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={`pointer-events-auto flex animate-rise items-start gap-3 rounded-xl border-2 border-ink p-3.5 text-ink shadow-print ${TONE[t.type]}`}>
+          <div key={t.id} className={`pointer-events-auto flex animate-rise items-start gap-3 rounded-xl border border-l-4 border-ink bg-white p-3.5 text-ink shadow-print ${TONE[t.type]}`}>
             <p className="flex-1 text-[13px] font-semibold leading-snug">{t.message}</p>
             <button onClick={() => remove(t.id)} className="font-mono text-xs" aria-label="Close">✕</button>
           </div>

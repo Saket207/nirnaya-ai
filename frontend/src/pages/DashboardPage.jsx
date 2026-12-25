@@ -73,12 +73,20 @@ export default function DashboardPage() {
       </section>
 
       <section className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
+        <div className="space-y-6">
         <div className="card p-5">
           <SectionTitle index="01" title="Average risk, last 6 months"
             action={<SampleTag show={trend.sample} />}>
             {last ? <>Now {pct(last.averageRisk)}, {change > 0.005 ? <span className="text-coral">up {Math.round(change * 100)} points</span> : change < -0.005 ? <span className="text-mint">down {Math.round(-change * 100)} points</span> : 'about the same'} in the last month.</> : 'No history yet.'}
           </SectionTitle>
           <TrendChart points={trend.points} valueKey="averageRisk" label="Company average risk by week" />
+        </div>
+        <div className="card p-5">
+          <SectionTitle index="03" title="Average risk by department">Click a team for its details.</SectionTitle>
+          <BarList rows={o.departments.map((d) => ({ key: d.department, label: `${d.department} (${d.people})`, value: d.averageRisk,
+            color: BAND[d.averageRisk >= 0.4 ? 'High' : d.averageRisk >= 0.2 ? 'Medium' : 'Low'].color }))}
+            max={1} format={pct} onSelect={(r) => navigate(`/teams?dept=${encodeURIComponent(r.key)}`)} />
+        </div>
         </div>
 
         <div className="card p-5">
@@ -89,7 +97,7 @@ export default function DashboardPage() {
             <ol className="space-y-2">
               {first.map((p, i) => (
                 <li key={p.id}>
-                  <Link to={`/employees/${p.id}`} className="flex items-start gap-3 rounded-xl border border-plum-3 bg-night p-3 transition-colors hover:border-lilac">
+                  <Link to={`/employees/${p.id}`} className="retro-card flex items-start gap-3 rounded-xl border border-plum-3 bg-plum-2 p-3">
                     <span className="num mt-0.5 text-[11px] text-haze">{String(i + 1).padStart(2, '0')}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
@@ -109,19 +117,14 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="card p-5">
-          <SectionTitle index="03" title="Average risk by department">Click a team for its details.</SectionTitle>
-          <BarList rows={o.departments.map((d) => ({ key: d.department, label: `${d.department} (${d.people})`, value: d.averageRisk,
-            color: BAND[d.averageRisk >= 0.4 ? 'High' : d.averageRisk >= 0.2 ? 'Medium' : 'Low'].color }))}
-            max={1} format={pct} onSelect={(r) => navigate(`/teams?dept=${encodeURIComponent(r.key)}`)} />
-        </div>
+      <section>
         <div className="card p-5">
           <SectionTitle index="04" title="Most common reasons">Among people at Medium or High risk.</SectionTitle>
+          <div className="grid gap-8 lg:grid-cols-2">
           {o.topReasons.length ? (
             <BarList rows={o.topReasons.map((r) => ({ key: r.reason, label: r.reason, value: r.count }))} format={(v) => `${v} ppl`} />
           ) : <p className="text-[13px] text-haze">No one is at risk.</p>}
-          <div className="mt-5 border-t border-plum-3 pt-4">
+          <div className="border-t border-plum-3 pt-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
             <div className="label mb-2">Open actions</div>
             {actions.actions.filter((a) => a.status === 'open').slice(0, 4).map((a) => (
               <Link key={a.id} to={`/employees/${a.employee_id}`} className="flex items-center justify-between gap-3 py-1.5 text-[13px] hover:text-lilac">
@@ -130,6 +133,7 @@ export default function DashboardPage() {
               </Link>
             ))}
             {actions.open === 0 && <p className="text-[13px] text-haze">No open actions. Track a step from anyone's plan.</p>}
+          </div>
           </div>
         </div>
       </section>

@@ -83,7 +83,7 @@ function People() {
         <p className="mt-2 text-[13px] text-haze">If they left the company, use <b>Record exit</b> on their page instead. That keeps the record for the exit log.</p>
         <div className="mt-5 flex justify-end gap-2">
           <button className="btn-ghost" onClick={() => setRemoving(null)}>Cancel</button>
-          <button className="btn bg-coral text-ink shadow-print" onClick={remove}>Delete</button>
+          <button className="btn-danger" onClick={remove}>Delete</button>
         </div>
       </Modal>
     </section>

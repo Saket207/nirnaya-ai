@@ -132,7 +132,7 @@ function Intake({ onDone }) {
           <div className="mt-4 flex h-[340px] flex-col">
             <div className="flex-1 space-y-2 overflow-y-auto pr-1">
               {chat.map((c, i) => (
-                <div key={i} className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[13px] ${c.from === 'me' ? 'ml-auto rounded-br-sm bg-lilac text-ink' : 'rounded-bl-sm bg-night'}`}>{c.text}</div>
+                <div key={i} className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[13px] ${c.from === 'me' ? 'ml-auto rounded-br-sm bg-lilac text-white' : 'rounded-bl-sm bg-night'}`}>{c.text}</div>
               ))}
             </div>
             <form onSubmit={send} className="mt-3 flex gap-2">
@@ -317,7 +317,7 @@ export function Checklist({ id, onChange, mine }) {
             {c.tasks.filter((t) => t.phase === p).map((t) => (
               <li key={t.id}>
                 <label className="flex cursor-pointer gap-2.5 text-[13px]">
-                  <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#9FE3C9]" checked={t.done} onChange={() => tick(t)} />
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#2E7D32]" checked={t.done} onChange={() => tick(t)} />
                   <span className={t.done ? 'text-haze line-through' : ''}>
                     {t.title}
                     <span className={`block font-mono text-[10px] ${t.overdue ? 'text-coral' : 'text-haze'}`}>{t.overdue ? 'overdue · ' : ''}due {t.due_on}{t.policy_code ? ` · ${t.policy_code}` : ''}</span>

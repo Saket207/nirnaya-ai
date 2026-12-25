@@ -196,9 +196,9 @@ export function factsOf(employee) {
 }
 
 export const BAND = {
-  High: { text: 'High', color: '#F0786A', bg: 'bg-coral', ring: 'border-coral', textClass: 'text-coral' },
-  Medium: { text: 'Medium', color: '#F2B45C', bg: 'bg-amber', ring: 'border-amber', textClass: 'text-amber' },
-  Low: { text: 'Low', color: '#9FE3C9', bg: 'bg-mint', ring: 'border-mint', textClass: 'text-mint' },
+  High: { text: 'High', color: '#C62828', bg: 'bg-coral', ring: 'border-coral', textClass: 'text-coral', pill: 'bg-coral-soft text-coral border-coral/25' },
+  Medium: { text: 'Medium', color: '#B26A00', bg: 'bg-amber', ring: 'border-amber', textClass: 'text-amber', pill: 'bg-amber-soft text-amber border-amber/25' },
+  Low: { text: 'Low', color: '#2E7D32', bg: 'bg-mint', ring: 'border-mint', textClass: 'text-mint', pill: 'bg-mint-soft text-mint border-mint/25' },
 };
 
 export const pct = (x) => `${Math.round((x || 0) * 100)}%`;

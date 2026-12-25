@@ -82,7 +82,7 @@ export default function PolicyQAPage() {
           )}
           {items.map((i) => (
             <div key={i.key} className="space-y-2">
-              <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-lilac px-4 py-2.5 text-[14px] text-ink">{i.question}</div>
+              <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-lilac px-4 py-2.5 text-[14px] text-white">{i.question}</div>
               {!i.answer && !i.error && <div className="w-fit rounded-2xl bg-plum px-4 py-3 font-mono text-[12px] text-haze">Searching the policies…</div>}
               {i.error && <div className="w-fit rounded-2xl border border-coral/50 bg-plum px-4 py-3 text-[13px] text-coral">{i.error}</div>}
               {i.answer && <Answer item={i} onAsk={ask} onVote={vote} />}
