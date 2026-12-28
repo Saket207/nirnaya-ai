@@ -9,7 +9,7 @@
 ![React 18](https://img.shields.io/badge/React-18-b2553e?style=for-the-badge&labelColor=2a2522&logo=react&logoColor=white)
 ![8 tests](https://img.shields.io/badge/tests-8%20passing-d9684c?style=for-the-badge&labelColor=2a2522)
 
-**[See the whole app in your browser, no setup needed](https://claude.ai/artifact/BXcpW6fzmk5w5URzN2GBjv)**
+**[Open the live app: nirnaya-hr.vercel.app](https://nirnaya-hr.vercel.app)** (sign in with a demo account)
 
 **[Watch the demo](#-demo-video)** &nbsp;·&nbsp; **[See the screens](#-every-screen-explained)** &nbsp;·&nbsp; **[Run it yourself](#-run-it-on-your-computer)** &nbsp;·&nbsp; **[Known limits](#-known-limits)**
 
@@ -356,7 +356,7 @@ We want this page to be honest, so here is what is not finished:
 - **There is no real login.** The role buttons are for the demo. Don't put real people's data here.
 - **Activity data is simulated.** It is not connected to any HR, login or survey tool.
 - **The model was not checked for fairness.** That must happen before anyone uses a tool like this for real.
-- **There is no live website yet.** You can run it on your computer.
+- **The live website uses a free server.** [nirnaya-hr.vercel.app](https://nirnaya-hr.vercel.app) needs about a minute to wake up, new data is erased when it sleeps, and the policy helper searches by keywords only.
 
 ### What we would do next
 
