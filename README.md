@@ -9,6 +9,8 @@
 ![React 18](https://img.shields.io/badge/React-18-b2553e?style=for-the-badge&labelColor=2a2522&logo=react&logoColor=white)
 ![8 tests](https://img.shields.io/badge/tests-8%20passing-d9684c?style=for-the-badge&labelColor=2a2522)
 
+**[See the whole app in your browser, no setup needed](https://claude.ai/artifact/BXcpW6fzmk5w5URzN2GBjv)**
+
 **[Watch the demo](#-demo-video)** &nbsp;·&nbsp; **[See the screens](#-every-screen-explained)** &nbsp;·&nbsp; **[Run it yourself](#-run-it-on-your-computer)** &nbsp;·&nbsp; **[Known limits](#-known-limits)**
 
 </div>
