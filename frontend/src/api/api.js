@@ -5,8 +5,11 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:80
 const client = axios.create({
   baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
-  timeout: 20000,
+  timeout: 120000, // the free server sleeps when nobody uses it, and needs about a minute to wake up
 });
+
+// Wake the server as soon as the site opens, so it is ready at sign-in.
+if (import.meta.env.PROD) client.get('/').catch(() => {});
 
 let token = null;
 const signedOutListeners = new Set();

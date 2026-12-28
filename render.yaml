@@ -1,0 +1,21 @@
+# The API on Render (free plan). The sample data is built in, so it returns after each restart.
+services:
+  - type: web
+    name: nirnaya-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt && python ml/train_model.py && python -m backend.seed
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        value: sqlite:///./nirnaya.db
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: POLICY_SEMANTIC # the meaning model needs more memory than the free plan has
+        value: "off"
+      - key: CORS_ORIGINS
+        value: "*"

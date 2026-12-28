@@ -18,11 +18,17 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [demo, setDemo] = useState([]);
+  const [waking, setWaking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api.demoAccounts().then(setDemo).catch(() => setDemo([]));
+    const slow = setTimeout(() => setWaking(true), 3000);
+    api.demoAccounts().then(setDemo).catch(() => setDemo([])).finally(() => {
+      clearTimeout(slow);
+      setWaking(false);
+    });
+    return () => clearTimeout(slow);
   }, []);
 
   const go = (u) => {
@@ -78,6 +84,7 @@ export default function LoginPage() {
         <div className="card-raised p-7">
           <div className="mb-6 md:hidden"><Wordmark /></div>
           <h2 className="text-xl font-bold text-ink">Sign in</h2>
+          {waking && <p role="status" className="mt-3 rounded-lg border border-amber/50 bg-amber/10 px-3 py-2 text-[13px] text-amber">The free server is waking up. This can take about a minute.</p>}
           {notice && !error && <p role="status" className="mt-3 rounded-lg border border-amber/50 bg-amber/10 px-3 py-2 text-[13px] text-amber">{notice}</p>}
           <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
             <label className="block">
